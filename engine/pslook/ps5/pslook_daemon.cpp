@@ -144,7 +144,7 @@ bool write_control() {
     (void)mkdir(kControlDir,0777);
     const int fd=open(kControlFile,O_WRONLY|O_CREAT|O_TRUNC,0666);
     if(fd<0)return false;
-    const char line[]="/system_tmp/pslook_media/1.mp4\n";
+    const char line[]="/system_tmp/pslook_media/1.mp4\nmode=sony\n";
     const bool ok=write(fd,line,sizeof(line)-1)==static_cast<ssize_t>(sizeof(line)-1);
     fsync(fd);
     close(fd);
