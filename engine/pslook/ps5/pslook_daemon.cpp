@@ -152,7 +152,7 @@ bool write_control() {
 }
 
 pid_t shellui_pid() {
-    struct proc* p=find_proc_by_name("SceShellUI");
+    struct proc_ref* p=find_proc_by_name("SceShellUI");
     if(!p)return -1;
     const pid_t pid=p->pid;
     std::free(p);
