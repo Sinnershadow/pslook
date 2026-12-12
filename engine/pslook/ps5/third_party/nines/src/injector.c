@@ -38,14 +38,14 @@ uint32_t get_shellcode_size()
 //
 // Init all remote function pointers needed for injection
 //
-void init_remote_function_pointers(pid_t pid)
+int init_remote_function_pointers(pid_t pid)
 {
     if (!attached)
     {
         if (pt_attach(pid) < 0)
         {
             printf("Error attaching PID %d! aborting...\n", pid);
-            return;
+            return -1;
         }
     }
 
@@ -66,7 +66,7 @@ void init_remote_function_pointers(pid_t pid)
     nid_encode("sceKernelDebugOutText", nid);
     sce_functions.sceKernelDebugOutText = (void*) pt_resolve(pid, nid);
     sce_functions.pthread_create_ptr = (void*) remote_pthread_create;
-
+    return (remote_malloc != 0 && remote_pthread_create != 0) ? 0 : -1;
 }
 
 
@@ -89,7 +89,11 @@ int inject_elf(struct proc* proc, void* elf)
     klog_printf("[+] Attached to %d! [+]\n", proc->pid);
     attached = true;
 
-    init_remote_function_pointers(proc->pid);
+    if (init_remote_function_pointers(proc->pid) != 0) {
+        klog_puts("[-] Could not resolve target process functions [-]");
+        status = false;
+        goto detach;
+    }
 
     klog_printf("[+] Loading ELF on %d...[+]\n", proc->pid);
     intptr_t entry = elfldr_load(proc->pid, (uint8_t*) elf);
@@ -118,7 +122,7 @@ int inject_elf(struct proc* proc, void* elf)
 
     uint64_t bootstrap = pt_mmap(proc->pid, 0, shellcode_size, PROT_READ|PROT_WRITE, MAP_ANONYMOUS | MAP_PRIVATE, -1, 0);
     
-    if (!bootstrap)
+    if (bootstrap <= 0)
     {
         klog_printf("Unable to allocate bootstrap code, injection aborted!\n");
         status = false;
