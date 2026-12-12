@@ -197,7 +197,7 @@ int main(int,char**) {
 
     {
         const int fd=open(kControlFile,O_WRONLY|O_CREAT|O_TRUNC,0666);
-        if(fd>=0){const char off[]="off\\n";(void)write(fd,off,sizeof(off)-1);close(fd);}
+        if(fd>=0){const char off[]="off\n";(void)write(fd,off,sizeof(off)-1);close(fd);}
         sleep(3); // allow the UI-thread player shutdown to finish before unmounting its media
     }
     unmount_media();
