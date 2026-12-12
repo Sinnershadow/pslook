@@ -70,7 +70,7 @@ int init_remote_function_pointers(pid_t pid)
 }
 
 
-int inject_elf(struct proc* proc, void* elf)
+int inject_elf(struct proc_ref* proc, void* elf)
 {   
     klog_puts("[+] Elevating injector...[+]");
 
