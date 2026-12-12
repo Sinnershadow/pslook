@@ -1,17 +1,17 @@
-#include "../include/proc.h"
-
 #include <sys/sysctl.h>
 #include <sys/user.h>
 
-static struct proc* make_proc_ref(pid_t pid) {
-    struct proc* result = (struct proc*)calloc(1, sizeof(*result));
+#include "../include/proc.h"
+
+static struct proc_ref* make_proc_ref(pid_t pid) {
+    struct proc_ref* result = (struct proc_ref*)calloc(1, sizeof(*result));
     if (result != NULL) result->pid = pid;
     return result;
 }
 
 /* Return a PID reference, not a copied kernel struct. Process names come
  * from KERN_PROC; kernel_get_proc() uses the SDK's firmware-aware offsets. */
-struct proc* find_proc_by_name(const char* proc_name) {
+struct proc_ref* find_proc_by_name(const char* proc_name) {
     if (proc_name == NULL || proc_name[0] == '\0') return NULL;
 
     int mib[] = { CTL_KERN, KERN_PROC, KERN_PROC_PROC, 0 };
@@ -25,7 +25,7 @@ struct proc* find_proc_by_name(const char* proc_name) {
         return NULL;
     }
 
-    struct proc* result = NULL;
+    struct proc_ref* result = NULL;
     const size_t count = bytes / sizeof(*entries);
     for (size_t i = 0; i < count; ++i) {
         if (strncmp(entries[i].ki_comm, proc_name, sizeof(entries[i].ki_comm)) == 0) {
@@ -38,12 +38,12 @@ struct proc* find_proc_by_name(const char* proc_name) {
     return result;
 }
 
-struct proc* get_proc_by_pid(pid_t pid) {
+struct proc_ref* get_proc_by_pid(pid_t pid) {
     if (pid <= 1 || kernel_get_proc(pid) == 0) return NULL;
     return make_proc_ref(pid);
 }
 
-void list_proc_modules(struct proc* proc) {
+void list_proc_modules(struct proc_ref* proc) {
     if (proc == NULL || proc->pid <= 1) return;
     size_t count = 0;
     if (syscall(SYS_dl_get_list, proc->pid, NULL, 0, &count) != 0 || count == 0) return;
