@@ -197,7 +197,10 @@ void wp_log(const char* fmt, ...) {
 		n = static_cast<int>(sizeof(line)) - 2;
 	}
 	line[n++] = '\n';
-	if (to_payload('L', line, static_cast<size_t>(n)) || g_log < 0) {
+	// UDP sendto() only confirms that the datagram was queued locally; it does not
+	// prove that the daemon has a receiver. Persist the log as well as forwarding it.
+	(void)to_payload('L', line, static_cast<size_t>(n));
+	if (g_log < 0) {
 		return;
 	}
 	struct stat st {};
@@ -222,15 +225,15 @@ void write_status(const char* fmt, ...) {
 	}
 	const size_t len = strlen(text);
 	snprintf(g_last_status, sizeof(g_last_status), "%s", text);
-	if (!to_payload('S', text, len)) {
-		text[len]    = '\n';
-		const int fd = open(kStatusFile, O_WRONLY | O_CREAT | O_TRUNC, 0666);
-		if (fd >= 0) {
-			(void)write(fd, text, len + 1);
-			close(fd);
-		}
-		text[len] = 0;
+	// Keep a readable status file even when the UDP send succeeds locally.
+	(void)to_payload('S', text, len);
+	text[len]    = '\n';
+	const int fd = open(kStatusFile, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+	if (fd >= 0) {
+		(void)write(fd, text, len + 1);
+		close(fd);
 	}
+	text[len] = 0;
 	wp_log("status: %s", text);
 }
 
