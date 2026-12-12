@@ -34,7 +34,6 @@ along with this program; see the file COPYING. If not, see
 #include <sys/wait.h>
 
 #include <ps5/kernel.h>
-#include <ps5/nid.h>
 
 #include "../include/elfldr.h"
 #include "../include/log.h"
@@ -90,6 +89,34 @@ r_relative(elfldr_ctx_t *ctx, Elf64_Rela* rela) {
  * not run a dynamic linker, so GLOB_DAT/JUMP_SLOT entries must be populated
  * before the image is copied into the target address space.
  */
+static intptr_t
+resolve_import(pid_t pid, const char* name) {
+  /*
+   * Resolve against the libraries declared by the PS5 renderer. Do not assume
+   * libc exports are present in kernel.elf/libkernel: each import is looked up
+   * in the actual loaded module that owns it.
+   */
+  static const char* libraries[] = {
+    "libSceLibcInternal.sprx",
+    "libkernel_sys.sprx",
+    "libkernel_web.sprx",
+    "libSceNet.sprx",
+    "libSceNotification.sprx"
+  };
+
+  for(size_t i = 0; i < sizeof(libraries) / sizeof(libraries[0]); ++i) {
+    uint32_t handle = 0;
+    if(kernel_dynlib_handle(pid, libraries[i], &handle) != 0 || !handle) {
+      continue;
+    }
+    intptr_t address = kernel_dynlib_dlsym(pid, handle, name);
+    if(address) {
+      return address;
+    }
+  }
+  return 0;
+}
+
 static int
 r_symbol(elfldr_ctx_t *ctx, Elf64_Rela* rela,
          Elf64_Sym* symtab, const char* strtab) {
@@ -100,13 +127,11 @@ r_symbol(elfldr_ctx_t *ctx, Elf64_Rela* rela,
   if(sym->st_shndx != SHN_UNDEF) {
     address = ctx->base_addr + sym->st_value;
   } else {
-    char nid[12] = {0};
-    nid_encode(strtab + sym->st_name, nid);
-    address = pt_resolve(ctx->pid, nid);
+    address = resolve_import(ctx->pid, strtab + sym->st_name);
   }
 
   if(!address) {
-    LOG_PUTS("elfldr_load: unresolved imported symbol");
+    LOG_PUTS("elfldr_load: imported symbol not found in target libraries");
     return -1;
   }
 
