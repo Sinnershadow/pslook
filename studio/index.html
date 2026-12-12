@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b12">
+  <title>PSLook Studio</title>
+  <style>
+    :root{color-scheme:dark;--bg:#090b12;--panel:#111622;--panel2:#171e2c;--line:#283247;--muted:#8d9ab0;--text:#edf3ff;--accent:#8b7cff;--cyan:#62d9e8;--good:#5bd6a1}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -15%,#29245c 0,transparent 42%),var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+    button,input{font:inherit}button{cursor:pointer;color:inherit}.shell{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
+    aside{border-right:1px solid var(--line);padding:26px 17px;background:#0b0e17cc}.brand{display:flex;align-items:center;gap:11px;font-size:19px;font-weight:800;letter-spacing:-.7px;padding:0 10px 30px}.logo{width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,var(--accent),var(--cyan));display:grid;place-items:center;color:#080b13;font-weight:900}
+    .navlabel{color:#66748d;font-size:10px;font-weight:800;letter-spacing:1.6px;padding:14px 12px 8px}.nav{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border:0;border-radius:10px;background:transparent;color:#9eabc0;text-align:left;margin:2px 0}.nav.active,.nav:hover{background:#24233d;color:#fff}.nav span:first-child{width:19px;text-align:center}
+    .sidefoot{position:sticky;top:calc(100vh - 100px);margin:38px 8px 0;padding:13px;border:1px solid var(--line);border-radius:12px;color:var(--muted);font-size:11px}.sidefoot strong{display:block;color:#dce5f6;font-size:12px;margin-bottom:4px}
+    main{padding:30px clamp(18px,4vw,54px) 60px;max-width:1600px;width:100%;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:30px}.eyebrow{color:var(--cyan);font-size:10px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase}.top h1{font-size:28px;letter-spacing:-1px;margin:4px 0}.sub{color:var(--muted);margin:0}.status{border:1px solid #28483f;background:#10251f;color:var(--good);padding:8px 12px;border-radius:999px;font-size:11px;white-space:nowrap}
+    .hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(240px,.65fr);gap:18px}.panel{background:linear-gradient(145deg,#151c2a,#101520);border:1px solid var(--line);border-radius:17px;overflow:hidden}.preview{padding:15px}.panelhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:13px}.panelhead h2,.sectionhead h2{font-size:14px;margin:0}.pill{font-size:10px;color:#aab7ca;border:1px solid var(--line);border-radius:99px;padding:4px 8px}
+    .screen{aspect-ratio:16/9;position:relative;background:linear-gradient(130deg,#171b39,#253c55 48%,#15182b);border-radius:11px;overflow:hidden;display:grid;place-items:center}.screen:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#070a13a8,transparent 48%);pointer-events:none}.screen video{width:100%;height:100%;object-fit:cover;display:none}.screen .empty{text-align:center;z-index:1;color:#cbd6eb}.empty .orb{width:54px;height:54px;border:1px solid #ffffff50;border-radius:50%;display:grid;place-items:center;margin:0 auto 10px;background:#ffffff12;font-size:20px}.empty small{display:block;color:#a5b4ce;margin-top:4px}.screen.loaded .empty{display:none}.screen.loaded video{display:block}.screenlabel{position:absolute;z-index:2;bottom:13px;left:15px;font-size:11px;text-shadow:0 1px 5px #000}.screenlabel b{display:block;font-size:13px}
+    .controls{display:flex;align-items:center;gap:9px;margin-top:13px;flex-wrap:wrap}.btn{border:1px solid var(--line);border-radius:9px;background:#1a2231;padding:9px 13px;font-size:12px}.btn:hover{border-color:#7770d8}.btn.primary{background:linear-gradient(110deg,#8978ff,#6a6de0);border:0;color:white;font-weight:700}.btn:disabled{opacity:.45;cursor:not-allowed}.hint{margin-left:auto;color:var(--muted);font-size:10px}
+    .quick{padding:19px}.quick h2{font-size:14px;margin:0 0 16px}.metric{padding:13px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.metric:last-of-type{border:0}.metric span{color:var(--muted);font-size:12px}.metric strong{font-size:14px}.notice{margin-top:16px;border:1px solid #51472d;background:#292316;color:#d8c58f;padding:12px;border-radius:10px;font-size:11px}
+    .sectionhead{display:flex;justify-content:space-between;align-items:center;margin:28px 0 13px}.library{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.media{border:1px solid var(--line);border-radius:13px;background:var(--panel);overflow:hidden;min-width:0}.thumb{aspect-ratio:16/9;background:linear-gradient(135deg,#24264b,#24505b);display:grid;place-items:center;color:#ffffff9a;font-size:24px}.thumb video{width:100%;height:100%;object-fit:cover}.mediainfo{padding:11px}.filename{font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.meta{font-size:10px;color:var(--muted);margin-top:3px}.mediaactions{display:flex;gap:6px;margin-top:10px}.mini{font-size:10px;padding:6px 8px;border:1px solid var(--line);background:#171e2a;border-radius:7px}.emptylib{grid-column:1/-1;border:1px dashed #354057;border-radius:13px;padding:25px;text-align:center;color:var(--muted)}
+    .settings{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}.setting{padding:15px}.setting strong{display:block;font-size:12px}.setting p{font-size:10px;color:var(--muted);margin:4px 0 12px}.switchrow{display:flex;justify-content:space-between;align-items:center}.switch{appearance:none;width:34px;height:19px;border-radius:99px;background:#394357;position:relative;cursor:pointer}.switch:checked{background:#7768eb}.switch:before{content:"";position:absolute;width:13px;height:13px;border-radius:50%;background:white;top:3px;left:3px;transition:.15s}.switch:checked:before{left:18px}
+    footer{margin-top:35px;color:#65728a;font-size:10px;display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:15px}
+    @media(max-width:900px){.hero{grid-template-columns:1fr}.library{grid-template-columns:repeat(2,minmax(0,1fr))}.settings{grid-template-columns:1fr 1fr}}
+    @media(max-width:620px){.shell{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line);padding:12px}.brand{padding:0 8px 10px}.navlabel,.sidefoot{display:none}.navs{display:flex;overflow:auto}.nav{white-space:nowrap;width:auto;padding:8px 10px}main{padding:22px 14px}.top{align-items:flex-start}.top h1{font-size:23px}.status{font-size:9px}.settings{grid-template-columns:1fr}footer{flex-direction:column}}
+  </style>
+</head>
+<body>
+<div class="shell">
+  <aside>
+    <div class="brand"><div class="logo">P</div> PSLook <span style="font-size:10px;color:#8390a7;font-weight:500">STUDIO</span></div>
+    <div class="navlabel">WORKSPACE</div>
+    <div class="navs">
+      <button class="nav active"><span>▦</span> Overview</button>
+      <button class="nav" id="navLibrary"><span>▣</span> My wallpapers</button>
+      <button class="nav" id="navPlaylists"><span>≋</span> Playlists</button>
+      <button class="nav" id="navLooks"><span>✧</span> Looks & effects</button>
+    </div>
+    <div class="navlabel">SYSTEM</div>
+    <button class="nav" id="navFirmware"><span>◈</span> Firmware status</button>
+    <div class="sidefoot"><strong>Studio preview · v0.1</strong>Local media workspace. Console pairing is not available yet.</div>
+  </aside>
+  <main>
+    <header class="top">
+      <div><div class="eyebrow">YOUR CONSOLE, YOUR STYLE</div><h1>Wallpaper Studio</h1><p class="sub">Shape the atmosphere of your PS5 home screen.</p></div>
+      <div class="status">● LOCAL MODE</div>
+    </header>
+    <section class="hero">
+      <div class="panel preview">
+        <div class="panelhead"><h2>Live preview</h2><span class="pill">16:9 · VIDEO</span></div>
+        <div class="screen" id="screen">
+          <div class="empty"><div class="orb">▶</div><b>Your next home-screen vibe starts here</b><small>Add a video to preview it in Studio</small></div>
+          <video id="player" muted loop playsinline controls></video>
+          <div class="screenlabel"><b id="previewName">PSLook Preview</b><span>Studio preview · not applied to console</span></div>
+        </div>
+        <div class="controls">
+          <label class="btn primary" for="fileInput">＋ Add media</label>
+          <input id="fileInput" type="file" accept="video/mp4,video/webm,video/quicktime" multiple hidden>
+          <button class="btn" id="playBtn" disabled>▶ Play</button>
+          <button class="btn" id="muteBtn" disabled>◖ Sound</button>
+          <span class="hint">MP4 / WebM recommended</span>
+        </div>
+      </div>
+      <div class="panel quick">
+        <h2>Workspace overview</h2>
+        <div class="metric"><span>Media items</span><strong id="mediaCount">0</strong></div>
+        <div class="metric"><span>Playlists</span><strong id="playlistCount">0</strong></div>
+        <div class="metric"><span>Preview status</span><strong id="previewStatus">Idle</strong></div>
+        <div class="metric"><span>Console connection</span><strong style="color:#e0bd72">Not paired</strong></div>
+        <div class="notice"><b>Heads up</b><br>Studio is currently a local browser workspace. PS5 transfer and native Home wallpaper control will arrive after the console engine integration is verified.</div>
+      </div>
+    </section>
+    <div class="sectionhead" id="library"><h2>Your media library</h2><button class="btn" id="sortBtn">Recently added ↓</button></div>
+    <section class="library" id="mediaGrid"><div class="emptylib">No wallpapers yet. Add a video to start building your library.</div></section>
+    <div class="sectionhead" id="playlists"><h2>Playlists</h2><button class="btn" id="newPlaylist">＋ New playlist</button></div>
+    <section class="panel" style="padding:15px" id="playlistPanel"><span style="color:var(--muted);font-size:11px">Create collections for different moods, games or seasons. Playlist data stays in this browser.</span><div id="playlistList" style="margin-top:10px"></div></section>
+    <div class="sectionhead" id="looks"><h2>Looks & effects</h2><span class="pill">STUDIO SETTINGS</span></div>
+    <section class="settings">
+      <div class="panel setting"><div class="switchrow"><strong>Dim overlay</strong><input class="switch" type="checkbox" data-effect="dim"></div><p>Subtle darkening for a calmer home screen.</p></div>
+      <div class="panel setting"><div class="switchrow"><strong>Vignette</strong><input class="switch" type="checkbox" data-effect="vignette"></div><p>Soft edges to keep focus on the center.</p></div>
+      <div class="panel setting"><div class="switchrow"><strong>Haze</strong><input class="switch" type="checkbox" data-effect="haze"></div><p>A gentle atmospheric finish.</p></div>
+    </section>
+    <div class="sectionhead" id="firmware"><h2>Firmware & engine status</h2><span class="pill">RESEARCH TRACK</span></div>
+    <section class="panel" style="padding:16px">
+      <div class="metric"><span>Requested range</span><strong>4.03 – 13.60</strong></div>
+      <div class="metric"><span>Engine integration</span><strong style="color:#e0bd72">Research</strong></div>
+      <div class="metric"><span>Verified firmware builds</span><strong>0</strong></div>
+      <p style="font-size:10px;color:var(--muted);margin:12px 0 0">A firmware is marked supported only after a reproducible build and feature test on that exact version.</p>
+    </section>
+    <footer><span>PSLOOK STUDIO · BUILT FOR PERSONALIZATION</span><span>Local preview only · No console changes are made</span></footer>
+  </main>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const player = $("player"), screen = $("screen");
+  let items = [], playlists = [], current = null, sortNewest = true;
+  const objectUrls = new Map();
+  const safeName = name => name.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const sizeText = n => n < 1048576 ? (n/1024).toFixed(0)+" KB" : (n/1048576).toFixed(1)+" MB";
+  function render(){
+    $("mediaCount").textContent = items.length;
+    $("playlistCount").textContent = playlists.length;
+    const grid = $("mediaGrid");
+    if(!items.length){grid.innerHTML='<div class="emptylib">No wallpapers yet. Add a video to start building your library.</div>';}
+    else {
+      const ordered = [...items].sort((a,b)=>sortNewest?b.added-a.added:a.name.localeCompare(b.name));
+      grid.innerHTML = ordered.map(item => '<article class="media"><div class="thumb">▣</div><div class="mediainfo"><div class="filename" title="'+safeName(item.name)+'">'+safeName(item.name)+'</div><div class="meta">'+sizeText(item.size)+' · '+item.type+'</div><div class="mediaactions"><button class="mini" data-action="preview" data-id="'+item.id+'">Preview</button><button class="mini" data-action="playlist" data-id="'+item.id+'">＋ Playlist</button><button class="mini" data-action="remove" data-id="'+item.id+'">Remove</button></div></div></article>').join("");
+    }
+    $("playlistList").innerHTML = playlists.length ? playlists.map((p,i)=>'<div class="metric"><span>≋ '+safeName(p.name)+' · '+p.items.length+' items</span><button class="mini" data-playlist="'+i+'">Delete</button></div>').join("") : '<span style="color:var(--muted);font-size:11px">No playlists created yet.</span>';
+  }
+  function preview(item){
+    current=item; player.src=objectUrls.get(item.id); player.load(); screen.classList.add("loaded");
+    $("previewName").textContent=item.name; $("previewStatus").textContent="Ready";
+    $("playBtn").disabled=false; $("muteBtn").disabled=false;
+    player.play().then(()=>{$("playBtn").textContent="Ⅱ Pause";$("previewStatus").textContent="Playing";}).catch(()=>{$("previewStatus").textContent="Ready";});
+  }
+  $("fileInput").addEventListener("change",e=>{
+    [...e.target.files].forEach(file=>{
+      if(!file.type.startsWith("video/")) return;
+      const id=crypto.randomUUID(), item={id,name:file.name,size:file.size,type:file.type.split("/")[1].toUpperCase(),added:Date.now()};
+      items.push(item); objectUrls.set(id,URL.createObjectURL(file)); item.file=file;
+    });
+    render(); if(items.length && !current) preview(items[items.length-1]); e.target.value="";
+  });
+  $("mediaGrid").addEventListener("click",e=>{
+    const b=e.target.closest("button[data-action]"); if(!b)return;
+    const item=items.find(x=>x.id===b.dataset.id); if(!item)return;
+    if(b.dataset.action==="preview") preview(item);
+    if(b.dataset.action==="remove"){
+      if(current?.id===item.id){player.pause();player.removeAttribute("src");player.load();screen.classList.remove("loaded");current=null;$("playBtn").disabled=true;$("muteBtn").disabled=true;$("previewStatus").textContent="Idle";}
+      URL.revokeObjectURL(objectUrls.get(item.id));objectUrls.delete(item.id);items=items.filter(x=>x.id!==item.id);playlists.forEach(p=>p.items=p.items.filter(id=>id!==item.id));render();
+    }
+    if(b.dataset.action==="playlist"){
+      if(!playlists.length){alert("Create a playlist first.");return;}
+      const choice=prompt("Add to which playlist?\n"+playlists.map((p,i)=>(i+1)+". "+p.name).join("\n"));
+      const p=playlists[Number(choice)-1];if(p&&!p.items.includes(item.id))p.items.push(item.id);render();
+    }
+  });
+  $("playBtn").addEventListener("click",()=>{if(player.paused){player.play();$("playBtn").textContent="Ⅱ Pause";$("previewStatus").textContent="Playing";}else{player.pause();$("playBtn").textContent="▶ Play";$("previewStatus").textContent="Paused";}});
+  $("muteBtn").addEventListener("click",()=>{player.muted=!player.muted;$("muteBtn").textContent=player.muted?"◖ Sound":"◖ Muted";});
+  player.addEventListener("ended",()=>{$("playBtn").textContent="▶ Play";$("previewStatus").textContent="Ready";});
+  $("sortBtn").addEventListener("click",()=>{sortNewest=!sortNewest;$("sortBtn").textContent=sortNewest?"Recently added ↓":"Name A–Z";render();});
+  $("newPlaylist").addEventListener("click",()=>{const name=prompt("Playlist name");if(name?.trim()){playlists.push({name:name.trim(),items:[]});render();}});
+  $("playlistList").addEventListener("click",e=>{const b=e.target.closest("button[data-playlist]");if(b){playlists.splice(Number(b.dataset.playlist),1);render();}});
+  document.querySelectorAll("[data-effect]").forEach(input=>input.addEventListener("change",()=>{const active=[...document.querySelectorAll("[data-effect]:checked")].map(x=>x.dataset.effect);screen.style.filter=active.includes("dim")?"brightness(.72)":"";screen.style.boxShadow=active.includes("vignette")?"inset 0 0 90px #000b":"";screen.style.outline=active.includes("haze")?"2px solid #9de8f455":"none";}));
+  $("navLibrary").onclick=()=>$("library").scrollIntoView({behavior:"smooth"});
+  $("navPlaylists").onclick=()=>$("playlists").scrollIntoView({behavior:"smooth"});
+  $("navLooks").onclick=()=>$("looks").scrollIntoView({behavior:"smooth"});
+  $("navFirmware").onclick=()=>$("firmware").scrollIntoView({behavior:"smooth"});
+  document.querySelectorAll(".nav").forEach(n=>n.addEventListener("click",()=>{document.querySelectorAll(".nav").forEach(x=>x.classList.remove("active"));n.classList.add("active");}));
+  render();
+})();
+</script>
+</body>
+</html>
