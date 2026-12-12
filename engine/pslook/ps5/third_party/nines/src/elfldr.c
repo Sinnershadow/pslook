@@ -45,6 +45,10 @@ along with this program; see the file COPYING. If not, see
 #define IPV6_2292PKTOPTIONS 25
 #endif
 
+#ifndef R_X86_64_JUMP_SLOT
+#define R_X86_64_JUMP_SLOT 7
+#endif
+
 
 /**
  * Convenient macros.
