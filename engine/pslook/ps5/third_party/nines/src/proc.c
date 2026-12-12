@@ -1,111 +1,90 @@
 #include "../include/proc.h"
 
-struct proc* find_proc_by_name(const char* proc_name)
-{
+#include <sys/sysctl.h>
+#include <sys/user.h>
 
-    uint64_t next = 0;
-    kernel_copyout(KERNEL_ADDRESS_ALLPROC, &next, sizeof(uint64_t));
-    struct proc* proc = (struct proc*) malloc(sizeof(struct proc));
-    struct vmspace vmspace;
-
-    do
-    {
-        kernel_copyout(next, (void*) proc, sizeof(struct proc));
-
-        kernel_copyout((intptr_t) proc->p_vmspace, (void*) &vmspace, sizeof(vmspace));
-
-        if (!strcmp(proc->p_comm, proc_name))
-            return proc;
-
-        kernel_copyout(next, &next, sizeof(uint64_t));
-
-    } while (next);
-
-    free(proc);
-    return NULL;
-}
-struct proc* get_proc_by_pid(pid_t pid)
-{
-    uintptr_t next = 0;
-
-    kernel_copyout(KERNEL_ADDRESS_ALLPROC, &next, sizeof(uintptr_t));
-    struct proc* proc =  (struct proc*) malloc(sizeof(struct proc));
-    do
-    {
-        kernel_copyout(next, proc, sizeof(struct proc));
-
-        if (proc->pid == pid)
-            return proc;
-
-        kernel_copyout(next, &next, sizeof(uint64_t));
-
-    } while (next);
-
-    free(proc);
-    return NULL;
+static struct proc* make_proc_ref(pid_t pid) {
+    struct proc* result = (struct proc*)calloc(1, sizeof(*result));
+    if (result != NULL) result->pid = pid;
+    return result;
 }
 
+/* Return a PID reference, not a copied kernel struct. Process names come
+ * from KERN_PROC; kernel_get_proc() uses the SDK's firmware-aware offsets. */
+struct proc* find_proc_by_name(const char* proc_name) {
+    if (proc_name == NULL || proc_name[0] == '\0') return NULL;
 
-//
-// List process modules by using the sys_dynlib_get_info_ex syscall
-//
-void list_proc_modules(struct proc* proc)
-{
-    size_t num_handles = 0;
-    syscall(SYS_dl_get_list, proc->pid, NULL, 0, &num_handles);
-    
-    if (num_handles)
-    {
-        uintptr_t* handles = (uintptr_t*) calloc(num_handles, sizeof(uintptr_t));
-        syscall(SYS_dl_get_list, proc->pid, handles, num_handles, &num_handles);
+    int mib[] = { CTL_KERN, KERN_PROC, KERN_PROC_PROC, 0 };
+    size_t bytes = 0;
+    if (sysctl(mib, 4, NULL, &bytes, NULL, 0) != 0 || bytes == 0) return NULL;
 
-        for (int i = 0; i < num_handles; ++i)
-        {
-            module_info_t mod_info;
-            bzero(&mod_info, sizeof(mod_info));
-
-            syscall(SYS_dl_get_info_2, proc->pid, 1, handles[i], &mod_info);
-
-            printf("%s - ", mod_info.filename);
-            printf("%#02lx\n", mod_info.init);
-        }
-        
-        free(handles);
+    struct kinfo_proc* entries = (struct kinfo_proc*)malloc(bytes);
+    if (entries == NULL) return NULL;
+    if (sysctl(mib, 4, entries, &bytes, NULL, 0) != 0) {
+        free(entries);
+        return NULL;
     }
+
+    struct proc* result = NULL;
+    const size_t count = bytes / sizeof(*entries);
+    for (size_t i = 0; i < count; ++i) {
+        if (strncmp(entries[i].ki_comm, proc_name, sizeof(entries[i].ki_comm)) == 0) {
+            const pid_t pid = entries[i].ki_pid;
+            if (kernel_get_proc(pid) != 0) result = make_proc_ref(pid);
+            break;
+        }
+    }
+    free(entries);
+    return result;
 }
 
+struct proc* get_proc_by_pid(pid_t pid) {
+    if (pid <= 1 || kernel_get_proc(pid) == 0) return NULL;
+    return make_proc_ref(pid);
+}
 
-module_info_t* get_module_handle(pid_t pid, const char* module_name)
-{
-    size_t num_handles = 0;
-    syscall(SYS_dl_get_list, pid, NULL, 0, &num_handles);
-    
-    if (num_handles)
-    {
-        uintptr_t* handles = (uintptr_t*) calloc(num_handles, sizeof(uintptr_t));
-        syscall(SYS_dl_get_list, pid, handles, num_handles, &num_handles);
+void list_proc_modules(struct proc* proc) {
+    if (proc == NULL || proc->pid <= 1) return;
+    size_t count = 0;
+    if (syscall(SYS_dl_get_list, proc->pid, NULL, 0, &count) != 0 || count == 0) return;
 
-        module_info_t* mod_info = (module_info_t*) malloc(sizeof(module_info_t));
-        
-        for (int i = 0; i < num_handles; ++i)
-        {
-            bzero(mod_info, sizeof(module_info_t));
-            syscall(SYS_dl_get_info_2, pid, 1, handles[i], mod_info);
-            if (!strcmp(mod_info->filename, module_name))
-            {
-                return mod_info;
+    uintptr_t* handles = (uintptr_t*)calloc(count, sizeof(uintptr_t));
+    if (handles == NULL) return;
+    if (syscall(SYS_dl_get_list, proc->pid, handles, count, &count) == 0) {
+        for (size_t i = 0; i < count; ++i) {
+            module_info_t info;
+            bzero(&info, sizeof(info));
+            if (syscall(SYS_dl_get_info_2, proc->pid, 1, handles[i], &info) == 0)
+                printf("%s - %#02lx\n", info.filename, (unsigned long)info.init);
+        }
+    }
+    free(handles);
+}
+
+module_info_t* get_module_handle(pid_t pid, const char* module_name) {
+    if (pid <= 1 || module_name == NULL) return NULL;
+    size_t count = 0;
+    if (syscall(SYS_dl_get_list, pid, NULL, 0, &count) != 0 || count == 0) return NULL;
+
+    uintptr_t* handles = (uintptr_t*)calloc(count, sizeof(uintptr_t));
+    module_info_t* info = (module_info_t*)calloc(1, sizeof(module_info_t));
+    if (handles == NULL || info == NULL) {
+        free(handles);
+        free(info);
+        return NULL;
+    }
+
+    if (syscall(SYS_dl_get_list, pid, handles, count, &count) == 0) {
+        for (size_t i = 0; i < count; ++i) {
+            bzero(info, sizeof(*info));
+            if (syscall(SYS_dl_get_info_2, pid, 1, handles[i], info) == 0 &&
+                strcmp(info->filename, module_name) == 0) {
+                free(handles);
+                return info;
             }
         }
-        
-        free(handles);
-        free(mod_info);
     }
-
+    free(handles);
+    free(info);
     return NULL;
 }
-
-
-
-
-
-
