@@ -1,6 +1,8 @@
 #include "../include/injector.h"
 #include "ps5/klog.h"
 
+extern void pslook_inject_log(const char* fmt, ...);
+
 int attached = false;
 intptr_t remote_malloc = 0;
 intptr_t remote_pthread_create = 0;
@@ -74,29 +76,39 @@ int inject_elf(struct proc_ref* proc, void* elf)
 {   
     klog_puts("[+] Elevating injector...[+]");
 
+    pslook_inject_log("inject_elf: elevating injector credentials pid=%d",proc->pid);
     set_ucred_to_debugger();
     int status = true;
     uint64_t sce_ptr_mem;
     uint64_t shellcode_size = get_shellcode_size();
 
+    pslook_inject_log("inject_elf: pt_attach begin pid=%d",proc->pid);
     if (pt_attach(proc->pid) < 0)
     {
+        pslook_inject_log("inject_elf: pt_attach FAILED pid=%d errno=%d",proc->pid,errno);
         klog_printf("Error attaching into PID: %d\n", proc->pid);
         status = false;
         goto exit;
     }
 
     klog_printf("[+] Attached to %d! [+]\n", proc->pid);
+    pslook_inject_log("inject_elf: attached pid=%d",proc->pid);
     attached = true;
 
+    pslook_inject_log("inject_elf: resolving remote functions pid=%d",proc->pid);
     if (init_remote_function_pointers(proc->pid) != 0) {
+        pslook_inject_log("inject_elf: remote function resolution FAILED pid=%d",proc->pid);
         klog_puts("[-] Could not resolve target process functions [-]");
         status = false;
         goto detach;
     }
 
+    pslook_inject_log("inject_elf: remote functions resolved pid=%d malloc=%p pthread_create=%p",
+                      proc->pid,(void*)remote_malloc,(void*)remote_pthread_create);
     klog_printf("[+] Loading ELF on %d...[+]\n", proc->pid);
+    pslook_inject_log("inject_elf: elfldr_load begin pid=%d",proc->pid);
     intptr_t entry = elfldr_load(proc->pid, (uint8_t*) elf);
+    pslook_inject_log("inject_elf: elfldr_load result pid=%d entry=%p",proc->pid,(void*)entry);
 
     if (entry <= 0)
     {
@@ -105,7 +117,9 @@ int inject_elf(struct proc_ref* proc, void* elf)
         goto detach;
     }
 
+    pslook_inject_log("inject_elf: preparing payload args pid=%d",proc->pid);
     intptr_t args = elfldr_payload_args(proc->pid);
+    pslook_inject_log("inject_elf: payload args result pid=%d args=%p",proc->pid,(void*)args);
     if (args <= 0) {
         klog_puts("[-] Failed to prepare target payload arguments [-]");
         status = false;
@@ -120,7 +134,9 @@ int inject_elf(struct proc_ref* proc, void* elf)
     sce_functions.payload_args = (void*) args;
 
 
+    pslook_inject_log("inject_elf: allocating bootstrap pid=%d size=%llu",proc->pid,(unsigned long long)shellcode_size);
     uint64_t bootstrap = pt_mmap(proc->pid, 0, shellcode_size, PROT_READ|PROT_WRITE, MAP_ANONYMOUS | MAP_PRIVATE, -1, 0);
+    pslook_inject_log("inject_elf: bootstrap address pid=%d address=%p",proc->pid,(void*)bootstrap);
     
     if (bootstrap <= 0)
     {
@@ -132,8 +148,10 @@ int inject_elf(struct proc_ref* proc, void* elf)
     //
     // Make it executable
     //
+    pslook_inject_log("inject_elf: preparing bootstrap executable pid=%d",proc->pid);
     if (kernel_mprotect(proc->pid, bootstrap, shellcode_size, PROT_EXEC|PROT_WRITE|PROT_READ) != 0 ||
         pt_copyin(proc->pid, stager, bootstrap, shellcode_size) != 0) {
+        pslook_inject_log("inject_elf: bootstrap mprotect/copyin FAILED pid=%d errno=%d",proc->pid,errno);
         klog_puts("[-] Failed to prepare executable bootstrap [-]");
         status = false;
         goto detach;
@@ -155,13 +173,20 @@ int inject_elf(struct proc_ref* proc, void* elf)
     //
     // Call until hit a breakpoint
     //
+    pslook_inject_log("inject_elf: invoking bootstrap pid=%d bootstrap=%p params=%p",
+                      proc->pid,(void*)bootstrap,(void*)sce_ptr_mem);
     if (pt_call2(proc->pid, bootstrap, sce_ptr_mem) < 0) {
+        pslook_inject_log("inject_elf: pt_call2 FAILED pid=%d errno=%d",proc->pid,errno);
         klog_puts("[-] Failed to start injected payload [-]");
+    } else {
+        pslook_inject_log("inject_elf: pt_call2 returned pid=%d",proc->pid);
         status = false;
     }
 
 detach:
-    pt_detach(proc->pid, 0);
+    pslook_inject_log("inject_elf: detaching pid=%d",proc->pid);
+    const int detach_rc=pt_detach(proc->pid, 0);
+    pslook_inject_log("inject_elf: detach result pid=%d rc=%d errno=%d",proc->pid,detach_rc,errno);
 
     klog_puts("[+] ELF injection finished! [+]");
 
