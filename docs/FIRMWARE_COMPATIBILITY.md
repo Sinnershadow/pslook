@@ -1,31 +1,19 @@
 # PSLook Firmware Compatibility
 
-**Target coverage: PS5 firmware 4.03–13.60.**
+**Requested target range: PS5 firmware 4.03–13.60.**
 
-This document distinguishes the upstream platform's firmware claims from PSLook's own compatibility status.
+This is a target range for investigation, not a claim of compatibility.
 
-## Current evidence
+| Component | Status |
+|---|---|
+| Portable PSLook C++ core | Host-testable |
+| PS5 media decoder/player | Not implemented |
+| Native Home renderer behind icons | Not implemented |
+| PSLook PS5 ELF | Not built |
+| Firmware 4.03–13.60 | Not verified |
 
-| Component | Firmware range | Status |
-|---|---:|---|
-| OnionHEN v1.0.0-beta6 | 4.03–13.60 | Declared by its release notes |
-| Imported LiveShell source in PSLook | 4.03–13.60 | Not independently verified |
-| PSLook native ELF | 4.03–13.60 | Not built / not verified |
-| PSLook Studio | Browser-based | Does not depend on PS5 firmware |
+An upstream platform project's firmware claims do not automatically establish compatibility for PSLook. The preserved LiveShell reference has dependencies on OnionHEN internal components and does not currently provide a verified standalone PSLook build path.
 
-OnionHEN's release range is not proof that an independently imported LiveShell payload works across the same range.
+A firmware version may only be marked supported after the PS5 payload builds, starts, renders the wallpaper behind Home icons, plays video/audio, and passes stability tests on that exact firmware.
 
-## Why PSLook is not marked supported yet
-
-The imported LiveShell C/C++ build definition links against OnionHEN's internal ShellUI, platform, process, detour and loader components. Its upstream build script expects an OnionHEN source tree. The current public OnionHEN repository provides documentation and release assets, but not the source layout required by that script. A newer PS5 Payload SDK by itself does not supply those missing components.
-
-## Verification policy
-
-A PSLook firmware version can only be marked verified after all of the following are independently established:
-
-- The native project builds against documented, compatible interfaces.
-- The resulting artifact is checked for the intended target.
-- The feature set is tested on hardware running that exact firmware.
-- Stability and recovery behavior are recorded.
-
-Until then, **4.03–13.60 is the target range, not a compatibility guarantee**. The project will not label untested versions as supported.
+Do not advertise untested firmware versions as supported.
