@@ -13,6 +13,7 @@ extern "C" {
 #include <unistd.h>
 #include <signal.h>
 #include <cerrno>
+#include <cstdarg>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -64,13 +65,31 @@ constexpr const char* kControlDir="/system_tmp/pslook";
 constexpr const char* kControlFile="/system_tmp/pslook/video.txt";
 constexpr const char* kMediaInShell="/system_tmp/pslook_media";
 constexpr const char* kStopFile="/system_tmp/pslook/stop";
+constexpr const char* kDaemonLog="/system_tmp/pslook/daemon.log";
+
+void daemon_log(const char* fmt, ...) {
+    char message[1400];
+    va_list ap;
+    va_start(ap, fmt);
+    const int n=std::vsnprintf(message,sizeof(message)-2,fmt,ap);
+    va_end(ap);
+    if(n<0)return;
+    const std::size_t len=static_cast<std::size_t>(n)<sizeof(message)-2?static_cast<std::size_t>(n):sizeof(message)-2;
+    message[len]='\n';
+    const int fd=open(kDaemonLog,O_WRONLY|O_CREAT|O_APPEND,0666);
+    if(fd<0)return;
+    (void)write(fd,message,len+1);
+    (void)fsync(fd);
+    close(fd);
+}
 std::vector<std::string> g_mounts;
 int g_ui_socket=-1;
 pid_t g_shellui_started_pid=-1;
 
 void open_ui_channel() {
+    daemon_log("IPC: opening UDP socket for ShellUI diagnostics on 127.0.0.1:9051");
     g_ui_socket=socket(AF_INET,SOCK_DGRAM,0);
-    if(g_ui_socket<0)return;
+    if(g_ui_socket<0){daemon_log("IPC: socket() failed errno=%d (%s)",errno,std::strerror(errno));return;}
     int reuse=1;
     (void)setsockopt(g_ui_socket,SOL_SOCKET,SO_REUSEADDR,&reuse,sizeof(reuse));
     sockaddr_in addr{};
@@ -78,11 +97,15 @@ void open_ui_channel() {
     addr.sin_port=htons(9051);
     addr.sin_addr.s_addr=htonl(INADDR_LOOPBACK);
     if(bind(g_ui_socket,reinterpret_cast<sockaddr*>(&addr),sizeof(addr))!=0) {
+        daemon_log("IPC: bind() failed errno=%d (%s)",errno,std::strerror(errno));
         close(g_ui_socket);
         g_ui_socket=-1;
         return;
     }
-    (void)fcntl(g_ui_socket,F_SETFL,O_NONBLOCK);
+    const int flags=fcntl(g_ui_socket,F_GETFL,0);
+    if(flags<0 || fcntl(g_ui_socket,F_SETFL,flags|O_NONBLOCK)!=0)
+        daemon_log("IPC: nonblocking setup failed errno=%d (%s)",errno,std::strerror(errno));
+    else daemon_log("IPC: UDP diagnostics listener ready (fd=%d)",g_ui_socket);
 }
 
 void poll_ui_channel() {
@@ -100,6 +123,7 @@ void poll_ui_channel() {
         const char* body=packet+1;
         const std::size_t body_len=static_cast<std::size_t>(n-1);
         if(kind=='L') {
+            daemon_log("IPC RX ShellUI log: %.*s",static_cast<int>(body_len),body);
             const int fd=open("/system_tmp/pslook/shellui.log",O_WRONLY|O_CREAT|O_APPEND,0666);
             if(fd>=0) {
                 (void)write(fd,body,body_len);
@@ -113,6 +137,7 @@ void poll_ui_channel() {
                     g_shellui_started_pid=static_cast<pid_t>(parsed);
             }
         } else if(kind=='S') {
+            daemon_log("IPC RX ShellUI status: %.*s",static_cast<int>(body_len),body);
             const int fd=open("/system_tmp/pslook/status.txt",O_WRONLY|O_CREAT|O_TRUNC,0666);
             if(fd>=0) {
                 (void)write(fd,body,body_len);
@@ -136,8 +161,10 @@ bool is_directory(const char* path) {
 
 bool mount_media_at(const std::string& point) {
     for(const auto& mounted:g_mounts) if(mounted==point) return true;
-    if(!is_directory(point.c_str()) && mkdir(point.c_str(),0777)!=0 && errno!=EEXIST)
+    if(!is_directory(point.c_str()) && mkdir(point.c_str(),0777)!=0 && errno!=EEXIST) {
+        daemon_log("MOUNT: mkdir(%s) failed errno=%d (%s)",point.c_str(),errno,std::strerror(errno));
         return false;
+    }
     (void)unmount(point.c_str(),MNT_FORCE);
     char type[]="nullfs", key_type[]="fstype", key_path[]="fspath", key_target[]="target";
     char target[256];
@@ -147,12 +174,17 @@ bool mount_media_at(const std::string& point) {
         {key_path,sizeof(key_path)},{const_cast<char*>(point.c_str()),point.size()+1},
         {key_target,sizeof(key_target)},{target,std::strlen(target)+1}
     };
-    if(nmount(iov,6,MNT_RDONLY)!=0)return false;
+    if(nmount(iov,6,MNT_RDONLY)!=0) {
+        daemon_log("MOUNT: nullfs %s -> %s failed errno=%d (%s)",kMedia,point.c_str(),errno,std::strerror(errno));
+        return false;
+    }
     g_mounts.push_back(point);
+    daemon_log("MOUNT: nullfs %s -> %s succeeded (read-only)",kMedia,point.c_str());
     return true;
 }
 
 bool mount_media_everywhere() {
+    daemon_log("MOUNT: scanning ShellUI and sandbox mount points");
     (void)mount_media_at(kMediaInShell);
     DIR* dir=opendir("/mnt/sandbox");
     if(dir) {
@@ -167,61 +199,78 @@ bool mount_media_everywhere() {
         }
         closedir(dir);
     }
+    daemon_log("MOUNT: completed; active mount count=%u",static_cast<unsigned>(g_mounts.size()));
     return !g_mounts.empty();
 }
 
 void unmount_media() {
-    for(const auto& point:g_mounts)(void)unmount(point.c_str(),MNT_FORCE);
+    for(const auto& point:g_mounts) {
+        const int rc=unmount(point.c_str(),MNT_FORCE);
+        daemon_log("MOUNT: unmount %s rc=%d errno=%d (%s)",point.c_str(),rc,rc==0?0:errno,rc==0?"ok":std::strerror(errno));
+    }
     g_mounts.clear();
 }
 
 bool validate_video() {
+    daemon_log("MEDIA: validating %s",kVideo);
     const int fd=open(kVideo,O_RDONLY);
-    if(fd<0)return false;
+    if(fd<0){daemon_log("MEDIA: open failed errno=%d (%s)",errno,std::strerror(errno));return false;}
     std::uint8_t header[12]{};
     const auto n=read(fd,header,sizeof(header));
     close(fd);
-    return n==static_cast<ssize_t>(sizeof(header)) &&
-           std::memcmp(header+4,"ftyp",4)==0;
+    const bool ok=n==static_cast<ssize_t>(sizeof(header)) && std::memcmp(header+4,"ftyp",4)==0;
+    daemon_log("MEDIA: header bytes=%ld ftyp=%s result=%s",static_cast<long>(n),n>=8 && std::memcmp(header+4,"ftyp",4)==0?"yes":"no",ok?"valid":"invalid");
+    return ok;
 }
 
 bool wait_for_module(pid_t pid) {
+    daemon_log("INJECT: waiting up to 6s for ShellUI module start marker (target PID=%d)",static_cast<int>(pid));
     for(int i=0;i<60;++i) {
         poll_ui_channel();
-        if(g_shellui_started_pid==pid)return true;
+        if(g_shellui_started_pid==pid){daemon_log("INJECT: received module-start marker for PID=%d after %d ms",static_cast<int>(pid),(i+1)*100);return true;}
         usleep(100000);
     }
+    daemon_log("INJECT: timed out waiting for ShellUI module start marker (target PID=%d; last marker PID=%d)",static_cast<int>(pid),static_cast<int>(g_shellui_started_pid));
     return false;
 }
 
 bool write_control() {
     (void)mkdir(kControlDir,0777);
     const int fd=open(kControlFile,O_WRONLY|O_CREAT|O_TRUNC,0666);
-    if(fd<0)return false;
+    if(fd<0){daemon_log("CONTROL: open(%s) failed errno=%d (%s)",kControlFile,errno,std::strerror(errno));return false;}
     const char line[]="/system_tmp/pslook_media/1.mp4\nmode=sony\n";
     const bool ok=write(fd,line,sizeof(line)-1)==static_cast<ssize_t>(sizeof(line)-1);
-    fsync(fd);
+    const int sync_rc=fsync(fd);
     close(fd);
+    daemon_log("CONTROL: wrote %s (%s), fsync rc=%d",kControlFile,ok?"success":"short write",sync_rc);
     return ok;
 }
 
 pid_t shellui_pid() {
     struct proc_ref* p=find_proc_by_name("SceShellUI");
-    if(!p)return -1;
+    if(!p) {
+        static int misses=0;
+        if((misses++%10)==0)daemon_log("PROCESS: SceShellUI not found yet");
+        return -1;
+    }
     const pid_t pid=p->pid;
     std::free(p);
+    static pid_t last=-1;
+    if(pid!=last){daemon_log("PROCESS: found SceShellUI PID=%d (previous=%d)",static_cast<int>(pid),static_cast<int>(last));last=pid;}
     return pid;
 }
 
 bool daemon_already_running() {
     const int fd=open("/system_tmp/pslook/daemon.pid",O_RDONLY);
-    if(fd<0)return false;
+    if(fd<0){daemon_log("GUARD: no existing daemon.pid (errno=%d)",errno);return false;}
     char buf[32]{};
     const auto n=read(fd,buf,sizeof(buf)-1);
     close(fd);
-    if(n<=0)return false;
+    if(n<=0){daemon_log("GUARD: daemon.pid is empty/unreadable");return false;}
     const pid_t old=static_cast<pid_t>(std::atoi(buf));
-    return old>1 && old!=getpid() && kill(old,0)==0;
+    const int alive=(old>1 && old!=getpid())?kill(old,0): -1;
+    daemon_log("GUARD: stored PID=%d current PID=%d kill_rc=%d errno=%d",static_cast<int>(old),static_cast<int>(getpid()),alive,alive==0?0:errno);
+    return old>1 && old!=getpid() && alive==0;
 }
 
 void write_daemon_pid() {
@@ -229,38 +278,49 @@ void write_daemon_pid() {
     char buf[32];
     const int n=std::snprintf(buf,sizeof(buf),"%d\n",static_cast<int>(getpid()));
     const int fd=open("/system_tmp/pslook/daemon.pid",O_WRONLY|O_CREAT|O_TRUNC,0666);
-    if(fd>=0){(void)write(fd,buf,static_cast<std::size_t>(n));close(fd);}
+    if(fd>=0){const ssize_t wr=write(fd,buf,static_cast<std::size_t>(n));close(fd);daemon_log("GUARD: wrote daemon.pid=%d bytes=%ld",static_cast<int>(getpid()),static_cast<long>(wr));}
+    else daemon_log("GUARD: could not write daemon.pid errno=%d (%s)",errno,std::strerror(errno));
 }
 }
 
 int main(int,char**) {
+    (void)mkdir(kControlDir,0777);
+    daemon_log("============================================================");
+    daemon_log("PSLook daemon entry; PID=%d; build=full-diagnostics",static_cast<int>(getpid()));
     const std::uint32_t firmware = kernel_get_fw_version();
+    daemon_log("SYSTEM: kernel_get_fw_version=0x%08x",static_cast<unsigned>(firmware));
     if (!sdk_offset_profile_supported(firmware)) {
         char message[160];
         std::snprintf(message, sizeof(message),
                       "PSLook: firmware 0x%08x has no matching SDK offset profile.",
                       static_cast<unsigned>(firmware));
+        daemon_log("ABORT: unsupported firmware profile 0x%08x",static_cast<unsigned>(firmware));
         notify(message);
         return 5;
     }
     char firmware_name[16];
     format_firmware(firmware, firmware_name, sizeof(firmware_name));
+    daemon_log("SYSTEM: decoded firmware=%s",firmware_name);
     if(daemon_already_running()) {
+        daemon_log("EXIT: another PSLook daemon is already alive");
         notify("PSLook is already running.");
         return 0;
     }
     if(!validate_video()) {
+        daemon_log("ABORT: media validation failed");
         notify("PSLook: put a valid MP4 at /data/wallpaper/1.mp4 first.");
         return 2;
     }
     write_daemon_pid();
     open_ui_channel();
-    if(g_ui_socket<0) notify("PSLook: could not open ShellUI diagnostics channel.");
+    if(g_ui_socket<0) {daemon_log("WARN: ShellUI diagnostics UDP channel unavailable; daemon.log remains active");notify("PSLook: could not open ShellUI diagnostics channel.");}
     if(!mount_media_everywhere()) {
+        daemon_log("ABORT: no media mount points succeeded");
         notify("PSLook: could not mount /data/wallpaper into the ShellUI sandbox.");
         return 3;
     }
     if(!write_control()) {
+        daemon_log("ABORT: failed to create control file");
         unmount_media();
         notify("PSLook: could not write the wallpaper control file.");
         return 4;
@@ -268,14 +328,18 @@ int main(int,char**) {
 
     char started[128];
     std::snprintf(started, sizeof(started), "PSLook: Home wallpaper engine started on FW %s.", firmware_name);
+    daemon_log("STARTED: firmware=%s; video=%s; control=%s; active_mounts=%u",firmware_name,kVideo,kControlFile,static_cast<unsigned>(g_mounts.size()));
     notify(started);
     pid_t injected=-1;
     int retry=0;
+    daemon_log("LOOP: entering ShellUI discovery/injection loop; stop file=%s",kStopFile);
     while(access(kStopFile,F_OK)!=0) {
         poll_ui_channel();
         const pid_t current=shellui_pid();
         if(current>1 && current!=injected) {
+            daemon_log("INJECT: preparing media/control for ShellUI PID=%d",static_cast<int>(current));
             if(!mount_media_everywhere() || !write_control()) {
+                daemon_log("INJECT: media mount/control preparation failed for PID=%d",static_cast<int>(current));
                 notify("PSLook: media mount or control-file setup failed.");
                 sleep(3);
                 continue;
@@ -284,12 +348,17 @@ int main(int,char**) {
             std::snprintf(message,sizeof(message),"PSLook: connecting to Home (ShellUI PID %d).",static_cast<int>(current));
             notify(message);
             g_shellui_started_pid=-1;
-            if(Inject_Toolbox(current,pslook_shellui_elf_start) && wait_for_module(current)) {
+            daemon_log("INJECT: calling Inject_Toolbox(target PID=%d, embedded ELF=%p)",static_cast<int>(current),pslook_shellui_elf_start);
+            const bool inject_ok=Inject_Toolbox(current,pslook_shellui_elf_start);
+            daemon_log("INJECT: Inject_Toolbox returned %s for PID=%d",inject_ok?"true":"false",static_cast<int>(current));
+            if(inject_ok && wait_for_module(current)) {
                 injected=current;
                 retry=0;
+                daemon_log("INJECT: SUCCESS; ShellUI PID=%d accepted module-start marker",static_cast<int>(current));
                 notify("PSLook: Home background module is running.");
             } else {
                 ++retry;
+                daemon_log("INJECT: FAILURE for PID=%d; inject_ok=%d retry=%d",static_cast<int>(current),inject_ok?1:0,retry);
                 notify("PSLook: ShellUI module did not start; will retry.");
                 sleep(retry<5?2:5);
             }
@@ -297,6 +366,7 @@ int main(int,char**) {
         sleep(2);
     }
 
+    daemon_log("STOP: stop file detected; requesting wallpaper shutdown");
     {
         const int fd=open(kControlFile,O_WRONLY|O_CREAT|O_TRUNC,0666);
         if(fd>=0){const char off[]="off\n";(void)write(fd,off,sizeof(off)-1);close(fd);}
@@ -308,6 +378,7 @@ int main(int,char**) {
     (void)unlink(kStopFile);
     (void)unlink("/system_tmp/pslook/injected");
     (void)unlink("/system_tmp/pslook/daemon.pid");
+    daemon_log("STOP: cleanup complete; daemon exiting");
     notify("PSLook stopped. Home will return to its normal background after ShellUI restarts.");
     return 0;
 }
