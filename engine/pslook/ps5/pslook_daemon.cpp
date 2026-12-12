@@ -43,6 +43,7 @@ bool is_directory(const char* path) {
 }
 
 bool mount_media_at(const std::string& point) {
+    for(const auto& mounted:g_mounts) if(mounted==point) return true;
     if(!is_directory(point.c_str()) && mkdir(point.c_str(),0777)!=0 && errno!=EEXIST)
         return false;
     (void)unmount(point.c_str(),MNT_FORCE);
@@ -90,6 +91,20 @@ bool validate_video() {
     close(fd);
     return n==static_cast<ssize_t>(sizeof(header)) &&
            std::memcmp(header+4,"ftyp",4)==0;
+}
+
+bool wait_for_module(pid_t pid) {
+    for(int i=0;i<60;++i) {
+        const int fd=open("/system_tmp/pslook/injected",O_RDONLY);
+        if(fd>=0) {
+            char buf[32]{};
+            const auto n=read(fd,buf,sizeof(buf)-1);
+            close(fd);
+            if(n>0 && static_cast<pid_t>(std::atoi(buf))==pid)return true;
+        }
+        usleep(100000);
+    }
+    return false;
 }
 
 bool write_control() {
@@ -165,22 +180,29 @@ int main(int,char**) {
             char message[128];
             std::snprintf(message,sizeof(message),"PSLook: connecting to Home (ShellUI PID %d).",static_cast<int>(current));
             notify(message);
-            if(Inject_Toolbox(current,pslook_shellui_elf_start)) {
+            if(Inject_Toolbox(current,pslook_shellui_elf_start) && wait_for_module(current)) {
                 injected=current;
                 retry=0;
-                notify("PSLook: Home background module injected; video startup is in progress.");
+                notify("PSLook: Home background module is running.");
             } else {
                 ++retry;
-                notify("PSLook: ShellUI injection failed; will retry.");
+                notify("PSLook: ShellUI module did not start; will retry.");
                 sleep(retry<5?2:5);
             }
         }
         sleep(2);
     }
 
+    {
+        const int fd=open(kControlFile,O_WRONLY|O_CREAT|O_TRUNC,0666);
+        if(fd>=0){const char off[]="off\\n";(void)write(fd,off,sizeof(off)-1);close(fd);}
+        sleep(3); // allow the UI-thread player shutdown to finish before unmounting its media
+    }
     unmount_media();
     (void)unlink(kControlFile);
     (void)unlink(kStopFile);
+    (void)unlink("/system_tmp/pslook/injected");
+    (void)unlink("/system_tmp/pslook/daemon.pid");
     notify("PSLook stopped. Home will return to its normal background after ShellUI restarts.");
     return 0;
 }
