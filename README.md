@@ -37,9 +37,13 @@ ONIONHEN=/path/to/onionHEN PS5_PAYLOAD_SDK=/path/to/ps5-payload-sdk \
 
 The script outputs `liveshell.elf`. A successful source import is not the same as a successful ELF build: the required compatible OnionHEN source dependency must be present. No prebuilt ELF is advertised until CI can build it and its target firmware is verified.
 
-## Firmware
+## Firmware compatibility
 
-Requested investigation range: **4.03–13.60**. This is not a compatibility promise. Firmware support must be verified against the actual ShellUI/SDK interfaces and a real console test. The repository does not label a firmware as supported based on version-range assumptions.
+**Target range: PS5 4.03–13.60.** This is the project's requested coverage range, not a claim that the current PSLook ELF works on every version.
+
+The current OnionHEN v1.0.0-beta6 release notes declare 4.03–13.60 support. That does not automatically make this imported LiveShell build compatible: its upstream build definition depends on OnionHEN's internal ShellUI and platform components. The public OnionHEN repository currently exposes documentation and release assets, but not the source tree expected by the imported LiveShell build script. The PS5 Payload SDK alone cannot replace those dependencies.
+
+See [the firmware compatibility matrix](docs/FIRMWARE_COMPATIBILITY.md). All PSLook firmware entries remain **unverified** until the native engine can be built against compatible public interfaces and tested on the corresponding hardware. No firmware-specific ELF is advertised as ready.
 
 ## Studio
 
