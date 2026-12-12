@@ -5,9 +5,8 @@
 #include <stdint.h>
 #include <sys/types.h>
 
-/* Userspace PID reference only; this is not a mirror of kernel struct proc.
- * The old p_comm field was fixed at a 4.03-specific offset. */
-struct proc {
+/* Small userspace handle passed through libNineS. Not a kernel struct proc. */
+struct proc_ref {
     pid_t pid;
 };
 
