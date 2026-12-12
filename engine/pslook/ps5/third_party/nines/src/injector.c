@@ -97,10 +97,16 @@ int inject_elf(struct proc* proc, void* elf)
     if (entry <= 0)
     {
         klog_printf("[-] Failed to load ELF! [-]\n");
+        status = false;
         goto detach;
     }
 
     intptr_t args = elfldr_payload_args(proc->pid);
+    if (args <= 0) {
+        klog_puts("[-] Failed to prepare target payload arguments [-]");
+        status = false;
+        goto detach;
+    }
     klog_printf("[+] ELF entrypoint: %#02lx [+]\n[+] Payload Args: %#02lx [+]\n", entry, args);
 
     //  
@@ -115,27 +121,40 @@ int inject_elf(struct proc* proc, void* elf)
     if (!bootstrap)
     {
         klog_printf("Unable to allocate bootstrap code, injection aborted!\n");
+        status = false;
         goto detach;
     } 
 
     //
     // Make it executable
     //
-    kernel_mprotect(proc->pid, bootstrap, shellcode_size, PROT_EXEC|PROT_WRITE|PROT_READ);
-    pt_copyin(proc->pid, stager, bootstrap, shellcode_size);
+    if (kernel_mprotect(proc->pid, bootstrap, shellcode_size, PROT_EXEC|PROT_WRITE|PROT_READ) != 0 ||
+        pt_copyin(proc->pid, stager, bootstrap, shellcode_size) != 0) {
+        klog_puts("[-] Failed to prepare executable bootstrap [-]");
+        status = false;
+        goto detach;
+    }
 
     klog_printf("[+] Bootstrap code allocated at %#02lx [+]\n", bootstrap);
     //
     // Write the sce functions data
     //
     sce_ptr_mem = pt_mmap(proc->pid, 0, sizeof(sce_functions), PROT_READ|PROT_WRITE, MAP_ANONYMOUS | MAP_PRIVATE, -1, 0);
-    pt_copyin(proc->pid, &sce_functions, sce_ptr_mem, sizeof(SCEFunctions));
+    if (sce_ptr_mem <= 0 ||
+        pt_copyin(proc->pid, &sce_functions, sce_ptr_mem, sizeof(SCEFunctions)) != 0) {
+        klog_puts("[-] Failed to write bootstrap parameters [-]");
+        status = false;
+        goto detach;
+    }
 
     klog_puts("[+] Triggering entrypoint... [+]");
     //
     // Call until hit a breakpoint
     //
-    pt_call2(proc->pid, bootstrap, sce_ptr_mem);
+    if (pt_call2(proc->pid, bootstrap, sce_ptr_mem) < 0) {
+        klog_puts("[-] Failed to start injected payload [-]");
+        status = false;
+    }
 
 detach:
     pt_detach(proc->pid, 0);
