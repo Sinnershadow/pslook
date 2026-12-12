@@ -1,6 +1,5 @@
 #include "../include/injector.h"
 #include "ps5/klog.h"
-#include <errno.h>
 
 extern void pslook_inject_log(const char* fmt, ...);
 
@@ -86,7 +85,7 @@ int inject_elf(struct proc_ref* proc, void* elf)
     pslook_inject_log("inject_elf: pt_attach begin pid=%d",proc->pid);
     if (pt_attach(proc->pid) < 0)
     {
-        pslook_inject_log("inject_elf: pt_attach FAILED pid=%d errno=%d",proc->pid,errno);
+        pslook_inject_log("inject_elf: pt_attach FAILED pid=%d target_errno=%d",proc->pid,pt_errno(proc->pid));
         klog_printf("Error attaching into PID: %d\n", proc->pid);
         status = false;
         goto exit;
@@ -152,7 +151,7 @@ int inject_elf(struct proc_ref* proc, void* elf)
     pslook_inject_log("inject_elf: preparing bootstrap executable pid=%d",proc->pid);
     if (kernel_mprotect(proc->pid, bootstrap, shellcode_size, PROT_EXEC|PROT_WRITE|PROT_READ) != 0 ||
         pt_copyin(proc->pid, stager, bootstrap, shellcode_size) != 0) {
-        pslook_inject_log("inject_elf: bootstrap mprotect/copyin FAILED pid=%d errno=%d",proc->pid,errno);
+        pslook_inject_log("inject_elf: bootstrap mprotect/copyin FAILED pid=%d",proc->pid);
         klog_puts("[-] Failed to prepare executable bootstrap [-]");
         status = false;
         goto detach;
@@ -177,7 +176,7 @@ int inject_elf(struct proc_ref* proc, void* elf)
     pslook_inject_log("inject_elf: invoking bootstrap pid=%d bootstrap=%p params=%p",
                       proc->pid,(void*)bootstrap,(void*)sce_ptr_mem);
     if (pt_call2(proc->pid, bootstrap, sce_ptr_mem) < 0) {
-        pslook_inject_log("inject_elf: pt_call2 FAILED pid=%d errno=%d",proc->pid,errno);
+        pslook_inject_log("inject_elf: pt_call2 FAILED pid=%d target_errno=%d",proc->pid,pt_errno(proc->pid));
         klog_puts("[-] Failed to start injected payload [-]");
         status = false;
     } else {
