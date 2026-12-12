@@ -1,3 +1,6 @@
+#include <stddef.h>
+#include <stdint.h>
+#include <sys/types.h>
 #include <sys/sysctl.h>
 #include <sys/user.h>
 
