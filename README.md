@@ -1,56 +1,50 @@
 # PSLook
 
-**Make your PS5 your own.**
+**A PS5 live-wallpaper engine and customization studio.**
 
-PSLook is a customization project built around a clear split:
+PSLook uses two separate parts:
 
-- **PSLook Studio** — a browser-based control surface for organizing and previewing wallpaper media.
-- **PSLook Engine** — the future PS5-side runtime for Home-screen wallpaper playback and device integration.
+- **PS5 Engine:** native C/C++ homebrew payload based on the GPL-3.0 LiveShell Engine.
+- **PSLook Studio:** browser-based companion UI for organizing and previewing media. Studio is not the ELF and does not replace the console engine.
 
-## Current status
+## Engine source
 
-The first commit establishes the Studio foundation and project architecture. The browser Studio currently supports local video preview and a local media library in the browser. It does **not** yet send files to a PS5 or control the console.
+The upstream LiveShell source is preserved under [engine/LiveShell](engine/LiveShell):
 
-Native Home-screen video wallpaper playback is a separate console-side integration task. It depends on firmware-specific system interfaces and the upstream LiveShell/OnionHEN integration. Firmware builds are not advertised as compatible until they are actually built and tested.
+- C/C++ payload: `liveshell_daemon.cpp`, `liveshell_web.cpp`, `liveshell_tile.cpp`, `liveshell_apng.cpp`
+- ShellUI component: `liveshell_shellui.cpp`
+- Internal UI assets used by the engine: `liveshell_page.html`, `liveshell_remote.html`
+- Build definition, helper scripts, icon and upstream license/readme.
 
-## Open PSLook Studio
+The HTML files are embedded/served by the native C/C++ application; they are not the executable. The expected output is `liveshell.elf`.
 
-After GitHub Pages is enabled by the Actions workflow, open:
+Upstream project: [ZiZc3/LiveShell](https://github.com/ZiZc3/LiveShell). LiveShell is GPL-3.0; see [engine/LiveShell/LICENSE](engine/LiveShell/LICENSE) and [upstream README](engine/LiveShell/UPSTREAM_README.md). The imported source is kept identifiable as upstream; PSLook-specific changes must be documented separately.
 
-`https://sinnershadow.github.io/pslook/`
+## Building the ELF
 
-You can also open `studio/index.html` locally in a modern browser.
+The upstream build script is at `engine/LiveShell/tools/build.sh`. It expects:
 
-## Project structure
+1. A compatible OnionHEN source tree with the required ShellUI / payload build components.
+2. The PS5 Payload SDK.
+3. Linux or WSL with CMake, Ninja, and the matching toolchain.
 
+Example:
+
+```bash
+ONIONHEN=/path/to/onionHEN PS5_PAYLOAD_SDK=/path/to/ps5-payload-sdk \
+  engine/LiveShell/tools/build.sh
 ```
-studio/                 PSLook Studio web interface
-docs/                   Architecture, compatibility and roadmap
-.github/workflows/      CI and GitHub Pages deployment
-```
 
-## Upstream research and attribution
+The script outputs `liveshell.elf`. A successful source import is not the same as a successful ELF build: the required compatible OnionHEN source dependency must be present. No prebuilt ELF is advertised until CI can build it and its target firmware is verified.
 
-The PS5 wallpaper-engine research starts from [LiveShell Engine](https://github.com/ZiZc3/LiveShell) by ZiZc3 (GPL-3.0). LiveShell documents a PS5 payload plus a ShellUI component and credits OnionHEN and the PS5 Payload SDK.
+## Firmware
 
-Important build constraint: the current public OnionHEN repository states that its source is closed and that prebuilt releases are distributed instead. Therefore, LiveShell's documented source-tree build instructions cannot be assumed to work with the current public OnionHEN repository. PSLook will not claim a reproducible ELF build until the required, legally available source/dependencies and a verified firmware target are available.
+Requested investigation range: **4.03–13.60**. This is not a compatibility promise. Firmware support must be verified against the actual ShellUI/SDK interfaces and a real console test. The repository does not label a firmware as supported based on version-range assumptions.
 
-## Firmware policy
+## Studio
 
-Target range requested: **4.03–13.60**.
-
-This is a requested investigation range, not a compatibility claim. Each firmware/SDK target needs a reproducible toolchain and a real test result before it can be marked supported. No exploit, kernel bypass, or security-circumvention code is included in this repository.
-
-## Development
-
-The Studio is plain HTML/CSS/JavaScript and needs no package manager:
-
-1. Open `studio/index.html`.
-2. Import an MP4/WebM video using **Add media**.
-3. Preview it and organize it in the local browser library.
-
-Browser storage is local to that browser profile. Clearing site data removes its saved library entries.
+Open [studio/index.html](studio/index.html) locally, or use the GitHub Pages deployment when enabled. Studio currently provides local media import, preview and organization. Console transfer/control is not yet connected.
 
 ## License
 
-PSLook's original Studio and documentation are MIT licensed. LiveShell remains a separate GPL-3.0 upstream project; see its repository for its source and license terms. No LiveShell source files are copied into this initial PSLook commit.
+PSLook's original Studio and documentation are MIT licensed. The imported LiveShell engine remains GPL-3.0 and its license/attribution are preserved. Any modifications to the GPL engine must remain compliant with GPL-3.0.
