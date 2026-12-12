@@ -7,6 +7,7 @@ extern "C" {
 #include <sys/types.h>
 #include <sys/sysctl.h>
 #include <sys/user.h>
+#include <sys/proc.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
@@ -249,81 +250,93 @@ bool write_control() {
 }
 
 pid_t shellui_pid() {
-    // Enumerate the process table directly so diagnostics distinguish:
-    // sysctl failure, process-name mismatch, and kernel PID lookup failure.
+    static_assert(offsetof(struct kinfo_proc, ki_structsize) == 0,
+                  "Unexpected PS5 kinfo_proc size-field offset");
+    static_assert(offsetof(struct kinfo_proc, ki_pid) == 72,
+                  "Unexpected PS5 kinfo_proc PID offset");
+    static_assert(offsetof(struct kinfo_proc, ki_comm) == 447,
+                  "Unexpected PS5 kinfo_proc command-name offset");
+
     int mib[] = { CTL_KERN, KERN_PROC, KERN_PROC_PROC, 0 };
-    size_t bytes = 0;
-    if (sysctl(mib, 4, nullptr, &bytes, nullptr, 0) != 0) {
-        static int errors=0;
-        if ((errors++ % 5) == 0)
-            daemon_log("PROCESS: sysctl size query failed errno=%d (%s)",errno,std::strerror(errno));
-        return -1;
-    }
-    if (bytes == 0) {
-        static int empty=0;
-        if ((empty++ % 5) == 0) daemon_log("PROCESS: sysctl returned zero process-table bytes");
-        return -1;
-    }
-
-    auto* entries = static_cast<kinfo_proc*>(std::malloc(bytes));
-    if (entries == nullptr) {
-        daemon_log("PROCESS: malloc(%lu) failed for process table",(unsigned long)bytes);
-        return -1;
-    }
-    size_t actual=bytes;
-    if (sysctl(mib, 4, entries, &actual, nullptr, 0) != 0) {
-        const int saved_errno=errno;
-        std::free(entries);
-        static int errors=0;
-        if ((errors++ % 5) == 0)
-            daemon_log("PROCESS: sysctl process-table read failed bytes=%lu errno=%d (%s)",(unsigned long)bytes,saved_errno,std::strerror(saved_errno));
-        return -1;
-    }
-
-    const size_t count=actual/sizeof(*entries);
-    pid_t found=-1;
-    static bool dumped_process_table=false;
-    if(!dumped_process_table) {
-        dumped_process_table=true;
-        daemon_log("PROCESS: full process table follows (%lu entries)",(unsigned long)count);
-        for(size_t i=0;i<count;++i) {
-            daemon_log("PROCESS: entry pid=%d comm='%.*s'",
-                       (int)entries[i].ki_pid,
-                       (int)sizeof(entries[i].ki_comm),
-                       entries[i].ki_comm);
+    for (int attempt=0; attempt<3; ++attempt) {
+        size_t capacity=0;
+        if (sysctl(mib,4,nullptr,&capacity,nullptr,0)!=0) {
+            const int e=errno;
+            daemon_log("PROCESS: sysctl size query failed errno=%d (%s)",e,std::strerror(e));
+            return -1;
         }
-        daemon_log("PROCESS: end of process table");
-    }
-    static int summaries=0;
-    if ((summaries++ % 5)==0)
-        daemon_log("PROCESS: sysctl succeeded bytes=%lu actual=%lu entry_size=%lu count=%lu",
-                   (unsigned long)bytes,(unsigned long)actual,(unsigned long)sizeof(*entries),(unsigned long)count);
-
-    for(size_t i=0;i<count;++i) {
-        const char* name=entries[i].ki_comm;
-        if(name==nullptr) continue;
-        if(std::strstr(name,"Shell")!=nullptr || std::strstr(name,"shell")!=nullptr ||
-           std::strstr(name,"UI")!=nullptr || std::strstr(name,"ui")!=nullptr) {
-            daemon_log("PROCESS: candidate pid=%d comm='%.*s'",
-                       (int)entries[i].ki_pid,(int)sizeof(entries[i].ki_comm),name);
+        if (capacity==0) {
+            daemon_log("PROCESS: sysctl returned an empty process snapshot");
+            return -1;
         }
-        if(std::strncmp(name,"SceShellUI",sizeof(entries[i].ki_comm))==0) {
-            const pid_t candidate=entries[i].ki_pid;
-            const int proc_ok=kernel_get_proc(candidate);
-            daemon_log("PROCESS: exact SceShellUI match pid=%d kernel_get_proc=%d",
-                       (int)candidate,proc_ok);
-            if(proc_ok!=0) found=candidate;
-            break;
+        auto* data=static_cast<unsigned char*>(std::malloc(capacity));
+        if(!data) {
+            daemon_log("PROCESS: malloc(%lu) failed",(unsigned long)capacity);
+            return -1;
         }
-    }
-    std::free(entries);
+        size_t used=capacity;
+        if(sysctl(mib,4,data,&used,nullptr,0)!=0 || used>capacity) {
+            const int e=errno;
+            std::free(data);
+            if(e==ENOMEM && attempt<2) {
+                daemon_log("PROCESS: process snapshot raced with process changes; retry %d",attempt+1);
+                continue;
+            }
+            daemon_log("PROCESS: sysctl process read failed capacity=%lu errno=%d (%s)",
+                       (unsigned long)capacity,e,std::strerror(e));
+            return -1;
+        }
 
-    static pid_t last=-1;
-    if(found!=last) {
-        daemon_log("PROCESS: SceShellUI lookup result=%d (previous=%d)",(int)found,(int)last);
-        last=found;
+        const unsigned char* cursor=data;
+        size_t remaining=used;
+        size_t count=0;
+        pid_t found=-1;
+        bool malformed=false;
+        static bool dumped=false;
+        while(remaining>0) {
+            if(remaining<sizeof(int)) { malformed=true; break; }
+            int record_size=0;
+            std::memcpy(&record_size,cursor,sizeof(record_size));
+            const size_t minimum=offsetof(struct kinfo_proc,ki_comm)+sizeof(((struct kinfo_proc*)nullptr)->ki_comm);
+            if(record_size<=0 || (size_t)record_size<minimum || (size_t)record_size>remaining) {
+                daemon_log("PROCESS: malformed kinfo_proc record size=%d remaining=%lu",
+                           record_size,(unsigned long)remaining);
+                malformed=true;
+                break;
+            }
+            pid_t pid=-1;
+            char comm[sizeof(((struct kinfo_proc*)nullptr)->ki_comm)]={0};
+            std::memcpy(&pid,cursor+offsetof(struct kinfo_proc,ki_pid),sizeof(pid));
+            std::memcpy(comm,cursor+offsetof(struct kinfo_proc,ki_comm),sizeof(comm));
+            ++count;
+            if(!dumped)
+                daemon_log("PROCESS: entry pid=%d comm='%.*s' record_size=%d",
+                           (int)pid,(int)sizeof(comm),comm,record_size);
+            if(pid>1 && std::strcmp(comm,"SceShellUI")==0) {
+                const intptr_t proc=kernel_get_proc(pid);
+                daemon_log("PROCESS: exact SceShellUI match pid=%d kernel_get_proc=%p",
+                           (int)pid,(void*)proc);
+                if(proc>0) found=pid;
+            }
+            cursor+=(size_t)record_size;
+            remaining-=(size_t)record_size;
+        }
+        if(!dumped) {
+            daemon_log("PROCESS: process table dump complete; records=%lu malformed=%s",
+                       (unsigned long)count,malformed?"yes":"no");
+            dumped=true;
+        }
+        std::free(data);
+        if(malformed) return -1;
+        static pid_t last=-1;
+        if(found!=last) {
+            daemon_log("PROCESS: SceShellUI lookup result=%d (previous=%d)",
+                       (int)found,(int)last);
+            last=found;
+        }
+        return found;
     }
-    return found;
+    return -1;
 }
 
 bool daemon_already_running() {
