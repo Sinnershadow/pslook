@@ -25,6 +25,37 @@ extern "C" int sceKernelSendNotificationRequest(int,void*,std::size_t,int);
 extern "C" std::uint8_t pslook_shellui_elf_start[];
 
 namespace {
+bool sdk_offset_profile_supported(std::uint32_t fw) {
+    switch (fw & 0xffff0000U) {
+    case 0x04030000U: case 0x04500000U: case 0x04510000U:
+    case 0x05000000U: case 0x05020000U: case 0x05100000U: case 0x05500000U:
+    case 0x06000000U: case 0x06020000U: case 0x06500000U:
+    case 0x07000000U: case 0x07010000U: case 0x07200000U:
+    case 0x07400000U: case 0x07600000U: case 0x07610000U:
+    case 0x08000000U: case 0x08200000U: case 0x08400000U: case 0x08600000U:
+    case 0x09000000U: case 0x09050000U: case 0x09200000U:
+    case 0x09400000U: case 0x09600000U:
+    case 0x10000000U: case 0x10010000U: case 0x10200000U:
+    case 0x10400000U: case 0x10600000U:
+    case 0x11000000U: case 0x11200000U: case 0x11400000U: case 0x11600000U:
+    case 0x12000000U: case 0x12020000U: case 0x12200000U:
+    case 0x12400000U: case 0x12600000U: case 0x12700000U:
+    case 0x13000000U: case 0x13200000U: case 0x13400000U:
+    case 0x13420000U: case 0x13600000U:
+        return true;
+    default:
+        return false;
+    }
+}
+
+void format_firmware(std::uint32_t fw, char* out, std::size_t out_size) {
+    const unsigned major_bcd = (fw >> 24) & 0xffU;
+    const unsigned minor_bcd = (fw >> 16) & 0xffU;
+    const unsigned major = (major_bcd >> 4) * 10U + (major_bcd & 0x0fU);
+    const unsigned minor = (minor_bcd >> 4) * 10U + (minor_bcd & 0x0fU);
+    std::snprintf(out, out_size, "%u.%02u", major, minor);
+}
+
 constexpr const char* kMedia="/data/wallpaper";
 constexpr const char* kVideo="/data/wallpaper/1.mp4";
 constexpr const char* kControlDir="/system_tmp/pslook";
@@ -149,6 +180,17 @@ void write_daemon_pid() {
 }
 
 int main(int,char**) {
+    const std::uint32_t firmware = kernel_get_fw_version();
+    if (!sdk_offset_profile_supported(firmware)) {
+        char message[160];
+        std::snprintf(message, sizeof(message),
+                      "PSLook: firmware 0x%08x has no matching SDK offset profile.",
+                      static_cast<unsigned>(firmware));
+        notify(message);
+        return 5;
+    }
+    char firmware_name[16];
+    format_firmware(firmware, firmware_name, sizeof(firmware_name));
     if(daemon_already_running()) {
         notify("PSLook is already running.");
         return 0;
@@ -168,7 +210,9 @@ int main(int,char**) {
         return 4;
     }
 
-    notify("PSLook: standalone Home wallpaper engine started.");
+    char started[128];
+    std::snprintf(started, sizeof(started), "PSLook: Home wallpaper engine started on FW %s.", firmware_name);
+    notify(started);
     pid_t injected=-1;
     int retry=0;
     while(access(kStopFile,F_OK)!=0) {
