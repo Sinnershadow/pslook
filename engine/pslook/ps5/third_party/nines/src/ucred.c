@@ -1,78 +1,45 @@
 #include "../include/ucred.h"
 
-#define UCRED_SIZE 0x200
+#include <string.h>
 
-//
-// Search process entr on the allproc linked list
-// acquire the "ucred" structure and elevate it
-//
-void set_ucred_to_debugger()
-{
-    struct proc* proc = get_proc_by_pid(getpid());
+#define UCRED_BACKUP_SIZE 0x200
 
-    if (proc)
-    {
-        //
-        // Parse process ucred
-        //
-        struct ucred ucred;
-        bzero(&ucred, sizeof(struct ucred));
-        //
-        // Read from kernel
-        //
-        uintptr_t authid = 0;
-        uintptr_t ptrace_authid = PTRACE_AUTHID;
-        kernel_copyout((uintptr_t) proc->p_ucred + 0x58, &authid, sizeof(uintptr_t));
-
-        kernel_copyin(&ptrace_authid, (uintptr_t) proc->p_ucred + 0x58, sizeof(uintptr_t));
-
-        free(proc);
-    }
+/* Use PS5 Payload SDK accessors instead of local fixed ucred member offsets. */
+void set_ucred_to_debugger() {
+    const pid_t self = getpid();
+    if (kernel_get_ucred_authid(self) != 0)
+        (void)kernel_set_ucred_authid(self, PTRACE_AUTHID);
 }
 
-uint8_t* jailbreak_process(pid_t pid)
-{
-    uint8_t* backup_ucred = malloc(UCRED_SIZE);
+uint8_t* jailbreak_process(pid_t pid) {
+    const uintptr_t ucred = kernel_get_proc_ucred(pid);
+    if (ucred == 0) return NULL;
 
-    if (!backup_ucred)
-    {
+    uint8_t* backup = (uint8_t*)malloc(UCRED_BACKUP_SIZE);
+    if (backup == NULL) return NULL;
+    if (kernel_copyout((intptr_t)ucred, backup, UCRED_BACKUP_SIZE) != 0) {
+        free(backup);
         return NULL;
     }
 
-	uintptr_t ucred = kernel_get_proc_ucred(pid);
-    //
-    // Backup it
-    //
-    kernel_copyout(ucred, backup_ucred, UCRED_SIZE);
+    uint8_t caps[16];
+    uint8_t attrs[32];
+    memset(caps, 0xff, sizeof(caps));
+    memset(attrs, 0, sizeof(attrs));
+    attrs[0] = 0x80;
 
-	uint32_t uid_store = 0;
-	uint32_t ngroups_store = 0;
-	int64_t caps_store = -1;
-	uint8_t attr_store[] = {0x80, 0, 0, 0, 0, 0, 0, 0};
-
-    kernel_copyin(&uid_store, ucred + 0x04, 0x4);
-    kernel_copyin(&uid_store, ucred + 0x08, 0x4);
-    kernel_copyin(&uid_store, ucred + 0x0C, 0x4);
-    kernel_copyin(&ngroups_store, ucred + 0x0C, 0x4);
-    kernel_copyin(&uid_store, ucred + 0x14, 0x4);
-
-
-	// Escalate sony privileges
-	// kernel_copyin(&authid_store, ucred + 0x58, 0x8);	 // cr_sceAuthID
-	kernel_copyin(&caps_store, ucred + 0x60, 0x8);		 // cr_sceCaps[0]
-	kernel_copyin(&caps_store, ucred + 0x68, 0x8);		 // cr_sceCaps[1]
-	kernel_copyin(attr_store, ucred + 0x83, 0x1);		 // cr_sceAttr[0]
-
-    return backup_ucred;
+    (void)kernel_set_ucred_uid(pid, 0);
+    (void)kernel_set_ucred_ruid(pid, 0);
+    (void)kernel_set_ucred_svuid(pid, 0);
+    (void)kernel_set_ucred_rgid(pid, 0);
+    (void)kernel_set_ucred_caps(pid, caps);
+    (void)kernel_set_ucred_attrs(pid, attrs);
+    return backup;
 }
 
-
-//
-// Restore
-//
-void jail_process(pid_t pid, uint8_t* old_ucred)
-{
-    uintptr_t ucred = kernel_get_proc_ucred(pid);
-    kernel_copyin(old_ucred, ucred, UCRED_SIZE);
+void jail_process(pid_t pid, uint8_t* old_ucred) {
+    if (old_ucred == NULL) return;
+    const uintptr_t ucred = kernel_get_proc_ucred(pid);
+    if (ucred != 0)
+        (void)kernel_copyin(old_ucred, (intptr_t)ucred, UCRED_BACKUP_SIZE);
 }
-
