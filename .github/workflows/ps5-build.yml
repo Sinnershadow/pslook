@@ -57,9 +57,8 @@ jobs:
       - name: Upload PSLook payloads
         uses: actions/upload-artifact@v4
         with:
-          name: pslook-standalone-ps5-elf
+          name: pslook-standalone-payload
           path: |
             engine/pslook/ps5/pslook.elf
-            engine/pslook/ps5/pslook_shellui.elf
           if-no-files-found: error
           retention-days: 30
