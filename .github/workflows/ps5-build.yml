@@ -1,0 +1,62 @@
+name: PSLook PS5 Build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "engine/pslook/**"
+      - ".github/workflows/ps5-build.yml"
+  pull_request:
+    paths:
+      - "engine/pslook/**"
+      - ".github/workflows/ps5-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ps5-elf:
+    name: Build PS5 ELF probe
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y make unzip file binutils
+      - name: Download pinned PS5 Payload SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ZIP="$RUNNER_TEMP/ps5-payload-sdk.zip"
+          curl --fail --location --retry 3 \
+            https://github.com/ps5-payload-dev/sdk/releases/download/v0.50/ps5-payload-sdk.zip \
+            --output "$SDK_ZIP"
+          echo "2993a69e52fea04a32bf1753318fc60b3f918ab635bdf946870e7d1849557bb2  $SDK_ZIP" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/ps5-sdk"
+          unzip -q "$SDK_ZIP" -d "$RUNNER_TEMP/ps5-sdk"
+          MKFILE="$(find "$RUNNER_TEMP/ps5-sdk" -path '*/toolchain/prospero.mk' -print -quit)"
+          test -n "$MKFILE"
+          SDK_ROOT="${MKFILE%/toolchain/prospero.mk}"
+          echo "PS5_PAYLOAD_SDK=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "SDK root: $SDK_ROOT"
+      - name: Build ELF
+        run: make -C engine/pslook/ps5 clean all
+      - name: Verify ELF format
+        shell: bash
+        run: |
+          set -euo pipefail
+          ELF="engine/pslook/ps5/pslook_probe.elf"
+          test -s "$ELF"
+          file "$ELF"
+          readelf -h "$ELF" | grep -E 'Class:.*ELF64'
+          readelf -h "$ELF" | grep -E 'Machine:.*Advanced Micro Devices X86-64'
+      - name: Upload PS5 ELF artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pslook-ps5-elf-probe
+          path: engine/pslook/ps5/pslook_probe.elf
+          if-no-files-found: error
+          retention-days: 30

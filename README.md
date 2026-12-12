@@ -1,62 +1,42 @@
-# PSLook
+# PSLook — PS5 engine
 
-**A minimal PS5 wallpaper-engine project. No web panel.**
+PSLook is an engine-only project. There is no web panel, Studio, remote UI, or playlist manager.
 
-The first runtime target is intentionally small:
+## Current deliverables
+- Portable C++ core with host-side tests.
+- A PS5-targeted ELF **probe** built with the public PS5 Payload SDK.
+- Fixed media contract: `/data/wallpaper/1.mp4`.
 
-- Load exactly one video: `/data/wallpaper/1.mp4`
-- Keep media discovery independent from the renderer.
-- Keep the Home-background backend behind a narrow interface.
-- Do not claim that a normal ELF can draw behind Home icons without a supported Home-rendering integration.
+The PS5 probe checks whether the configured MP4 exists and has an MP4 `ftyp` signature, then reports the result through a console notification. It is a real PS5-targeted diagnostic payload, **not a video player**.
 
-## Current status
+## Feature status
 
-| Component | Status |
+| Feature | Status |
 |---|---|
-| Fixed wallpaper path contract | Implemented in portable C++ core |
-| File availability check | Implemented |
-| Engine/backend interface | Defined |
-| Actual PS5 video decoder/player | Not implemented |
-| Native Home background backend (behind icons) | Not implemented / requires a supported system integration |
-| PS5 ELF artifact | Not built |
+| Host core and tests | Implemented |
+| PS5 ELF probe | Built by GitHub Actions |
+| Check `/data/wallpaper/1.mp4` | Implemented in probe |
+| Decode and play video/audio | Not implemented |
+| Render behind PS5 Home icons | Not implemented |
+| Standalone native Home integration | No supported interface established |
 | Firmware 4.03–13.60 | Target range only; not verified |
 
-The repository currently contains a small, host-testable engine core. It is not yet a working PS5 wallpaper payload. In particular, the core does not pretend that checking for an MP4 file is the same as decoding it or displaying it behind Home icons.
+A generic ELF loader starts a payload; it does not provide a Home background rendering layer. PSLook will only claim the behind-icons feature after a supported renderer exists and is tested on hardware. A fullscreen player or foreground overlay is not an acceptable substitute.
 
-## Repository layout
+## PS5 build
+Open **Actions → PSLook PS5 Build**. The workflow downloads the pinned PS5 Payload SDK v0.50 release, verifies its SHA-256, builds `pslook_probe.elf`, checks that the output is an x86-64 ELF, and uploads it as an artifact.
 
-- `engine/pslook/` — PSLook-owned C++ engine core and tests.
-- `engine/LiveShell/` — preserved upstream GPL-3.0 reference source; not the active PSLook implementation.
-- `docs/` — engine architecture and compatibility notes.
+The SDK is work-in-progress and does not provide full homebrew application support. A successful ELF build does not prove native Home rendering or video playback.
 
-## Default media
-
-Place the selected video at:
-
-```text
-/data/wallpaper/1.mp4
-```
-
-The core checks this exact path. No web UI, playlist manager, remote control, or extra configuration is required for the initial target.
-
-## Build and test the portable core
-
+## Host tests
 ```bash
 cmake -S engine/pslook -B build
-cmake --build build
+cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-This validates the portable C++ core on the build host. It does **not** produce a PS5 ELF.
+## Source layout
+- `engine/pslook/` — portable core, PS5 probe, and tests.
+- `.github/workflows/` — reproducible CI builds.
 
-## Native Home integration
-
-The desired result is a video rendered **behind the Home icons**, not a fullscreen player or floating overlay. That requires a compatible, supported Home-background rendering interface and a PS5-specific media backend. Those pieces are not present in this commit, so no fake ELF or unsupported compatibility claim is published.
-
-## Firmware target
-
-Requested investigation range: **PS5 4.03–13.60**. Each version remains unverified until the actual PS5 backend builds and the Home wallpaper feature is tested on that exact firmware. See [the compatibility matrix](docs/FIRMWARE_COMPATIBILITY.md).
-
-## Upstream reference and licensing
-
-The preserved [LiveShell source](engine/LiveShell) is GPL-3.0 and remains separately attributed. Its original build expects OnionHEN internal components; it is retained as research/reference material, not represented as a standalone PSLook engine. See [its upstream README](engine/LiveShell/UPSTREAM_README.md) and [license](engine/LiveShell/LICENSE).
+No exploit, kernel patch, Shell injection, or security-bypass implementation is included.
