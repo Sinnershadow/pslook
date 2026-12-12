@@ -1,8 +1,8 @@
-name: PSLook PS5 Build
+name: PSLook Standalone PS5 Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, independent-10.01]
     paths:
       - "engine/pslook/**"
       - ".github/workflows/ps5-build.yml"
@@ -16,8 +16,8 @@ permissions:
   contents: read
 
 jobs:
-  ps5-elf:
-    name: Build PS5 ELF probe
+  ps5-payload:
+    name: Build standalone PSLook payloads
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -42,21 +42,24 @@ jobs:
           SDK_ROOT="${MKFILE%/toolchain/prospero.mk}"
           echo "PS5_PAYLOAD_SDK=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "SDK root: $SDK_ROOT"
-      - name: Build ELF
-        run: make -C engine/pslook/ps5 clean all
-      - name: Verify ELF format
+      - name: Build standalone payloads
+        run: make -C engine/pslook/ps5 clean all PS5_PAYLOAD_SDK="$PS5_PAYLOAD_SDK"
+      - name: Verify both ELF files
         shell: bash
         run: |
           set -euo pipefail
-          ELF="engine/pslook/ps5/pslook_probe.elf"
-          test -s "$ELF"
-          file "$ELF"
-          readelf -h "$ELF" | grep -E 'Class:.*ELF64'
-          readelf -h "$ELF" | grep -E 'Machine:.*Advanced Micro Devices X86-64'
-      - name: Upload PS5 ELF artifact
+          for ELF in engine/pslook/ps5/pslook.elf engine/pslook/ps5/pslook_shellui.elf; do
+            test -s "$ELF"
+            file "$ELF"
+            readelf -h "$ELF" | grep -E 'Class:.*ELF64'
+            readelf -h "$ELF" | grep -E 'Machine:.*Advanced Micro Devices X86-64'
+          done
+      - name: Upload PSLook payloads
         uses: actions/upload-artifact@v4
         with:
-          name: pslook-ps5-elf-probe
-          path: engine/pslook/ps5/pslook_probe.elf
+          name: pslook-standalone-ps5-elf
+          path: |
+            engine/pslook/ps5/pslook.elf
+            engine/pslook/ps5/pslook_shellui.elf
           if-no-files-found: error
           retention-days: 30
