@@ -122,7 +122,7 @@ constexpr off_t       kLogMaxSize = 12 * 1024; // ShellUI's files stop growing a
 int  g_log   = -1;
 long g_t0_ms = 0;
 int  g_tick  = 0; // UI frames since injection
-std::atomic<int> g_vol_req{100}; // % sound of clips that have it (volume.txt)
+std::atomic<int> g_vol_req{0}; // % sound of clips that have it (volume.txt)
 int              g_vol_applied = -1;
 bool             g_clip_silent = false; // the playing clip has no sound track
 volatile bool    g_stalled     = false; // the video stopped moving (e.g. after rest mode): restart it
@@ -4838,24 +4838,12 @@ void Update_Hook(Obj self) {
 	video_report();
 	own_player_report();
 	if (g_installed) {
+		// Wallpaper-only mode: no per-game clip switching, player controls,
+		// avatar replacement, parallax, launch effects, or appearance controls.
 		handle_requests();
-		focus_sound_tick();
-		fast_tick();
-		park_tick();
-		sysbgm_tick();
 		stall_tick();
 		sound_tick();
-		refresh_dim();
-		refresh_looks();
-		if (true) { // every frame: the menu fade needs it (just a static field read)
-			focus_tick();
-			parallax_tick();
-			avatar_tick();
-#ifdef LIVESHELL_RESEARCH_RETRO
-			retro_tick();
-#endif
-			launchfx_tick();
-		}
+		focus_tick();
 	}
 
 	if (!g_pending.exchange(false, std::memory_order_acq_rel)) {
@@ -5695,121 +5683,40 @@ void avatar_tick() {
 }
 
 void* wallpaper_thread(void*) {
-	sleep(3); // was 5: a quicker first picture
-	char seen[512];
+	sleep(3);
+	char seen[512] = {};
 	read_request_line(seen, sizeof(seen));
-	// PS Store only, read BEFORE the first clip starts: the loop below only reads it every 0.3 s, so
-	// the video showed on the highlighted tile for a moment after loading the ELF (user, v1.2).
-	// Start hidden then; the Store tile fades it in as usual.
-	if (OptFile* f = opt_open(kStoreOnlyFile)) {
-		int on = 0;
-		if (opt_scanf(f, "%d", &on) == 1 && on == 1) {
-			g_store_only.store(true);
-			g_fade = 1.0f;
-			wp_log("PS Store only: on from the start (video starts hidden)");
-		}
-		opt_close(f);
-	}
+
 	if (guard_exists()) {
-		wp_log("video: last attempt did not survive (%s still there)", kGuardFile);
-	} else if (!choose_video()) {
-		// strict: the configured video or nothing
-	} else {
-		// ShellUI often may not create files any more (its ~16 KB write budget, test v11-24): the video
-		// then waited for the first tile change. Start anyway; the payload stops crash loops itself.
+		wp_log("video: previous start did not survive; refusing an automatic crash loop");
+	} else if (choose_video()) {
 		if (!guard_create()) {
-			wp_log("video: cannot write %s, starting anyway", kGuardFile);
+			wp_log("video: could not create crash guard; starting once");
 		}
 		g_video_wanted.store(true, std::memory_order_release);
 	}
-	g_pending.store(true, std::memory_order_release);
-	wp_log("queued for the UI thread");
 
-	char now[512];
+	g_pending.store(true, std::memory_order_release);
+	wp_log("wallpaper-only request queued");
+
+	char now[512] = {};
 	for (;;) {
 		usleep(300 * 1000);
-		if (OptFile* f = opt_open(kDimFile)) {
-			int dim = -1;
-			if (opt_scanf(f, "%d", &dim) == 1 && dim >= 0 && dim <= 90 && dim != g_dim_req.load()) {
-				g_dim_req.store(dim);
-				wp_log("dim request: %d%%", dim);
-			}
-			opt_close(f);
-		}
-		// Repeat the status every ~2 s: a payload started while we already play learns it at once
-		// (it waited 40 s for a change before, test v11-24).
+
+		// Keep the daemon informed without exposing player controls.
 		static int status_beat = 0;
 		if (++status_beat >= 7 && g_last_status[0] != 0) {
 			status_beat = 0;
 			to_payload('S', g_last_status, strlen(g_last_status));
 		}
-		if (OptFile* f = opt_open(kVolumeFile)) {
-			int vol = -1;
-			if (opt_scanf(f, "%d", &vol) == 1 && vol >= 0 && vol <= 100 && vol != g_vol_req.load()) {
-				g_vol_req.store(vol);
-			}
-			opt_close(f);
-		}
-		if (OptFile* f = opt_open(kStoreOnlyFile)) {
-			int on = 0;
-			if (opt_scanf(f, "%d", &on) == 1 && (on == 0 || on == 1) && (on == 1) != g_store_only.load()) {
-				g_store_only.store(on == 1);
-				wp_log("PS Store only: %s", on ? "on" : "off");
-			}
-			opt_close(f);
-		}
-		if (OptFile* f = opt_open(kMenusFile)) {
-			int menus = 0;
-			if (opt_scanf(f, "%d", &menus) == 1 && (menus == 0 || menus == 1) && menus != g_menus_req.load()) {
-				g_menus_req.store(menus);
-				wp_log("menus request: %s", menus ? "hide" : "show");
-			}
-			opt_close(f);
-		}
-		if (OptFile* f = opt_open("/system_tmp/pslook/tint.txt")) {
-			int tn = 0;
-			if (opt_scanf(f, "%d", &tn) == 1 && tn >= 0 && tn <= 5 && tn != g_tint_req.load()) {
-				g_tint_req.store(tn);
-				g_dim_shown = -1; // refresh_dim paints the new colour
-				wp_log("colour: %d", tn);
-			}
-			opt_close(f);
-		}
-		if (OptFile* f = opt_open("/system_tmp/pslook/launchfx.txt")) {
-			int lf = 0;
-			if (opt_scanf(f, "%d", &lf) == 1 && lf >= 0 && lf <= 2 && lf != g_lfx_req.load()) {
-				g_lfx_req.store(lf);
-				wp_log("launch effect: %d", lf);
-			}
-			opt_close(f);
-		}
-		if (OptFile* f = opt_open(kParallaxFile)) {
-			int px = 0;
-			if (opt_scanf(f, "%d", &px) == 1 && (px == 0 || px == 1) && px != g_parallax_req.load()) {
-				g_parallax_req.store(px);
-				wp_log("parallax request: %d", px);
-			}
-			opt_close(f);
-		}
-		if (OptFile* f = opt_open(kLooksFile)) {
-			int v[kLooks] = {-1, -1, -1, -1};
-			if (opt_scanf(f, "%d %d %d %d", &v[0], &v[1], &v[2], &v[3]) == 4) {
-				for (int l = 0; l < kLooks; ++l) {
-					if (v[l] >= 0 && v[l] <= 2 && v[l] != g_look_req[l].load()) {
-						g_look_req[l].store(v[l]);
-						wp_log("look request: %d -> %d", l, v[l]);
-					}
-				}
-			}
-			opt_close(f);
-		}
+
 		read_request_line(now, sizeof(now));
 		if (now[0] == 0 || strcmp(now, seen) == 0) {
 			continue;
 		}
-		memcpy(seen, now, sizeof(seen));
+		snprintf(seen, sizeof(seen), "%s", now);
 		pthread_mutex_lock(&g_req_lock);
-		memcpy(g_req_line, now, sizeof(g_req_line));
+		snprintf(g_req_line, sizeof(g_req_line), "%s", now);
 		pthread_mutex_unlock(&g_req_lock);
 		g_req_new.store(true, std::memory_order_release);
 	}
