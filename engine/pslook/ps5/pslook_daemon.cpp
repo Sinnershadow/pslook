@@ -5,6 +5,9 @@ extern "C" {
 #include <sys/mount.h>
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
 #include <fcntl.h>
 #include <dirent.h>
 #include <unistd.h>
@@ -63,6 +66,63 @@ constexpr const char* kControlFile="/system_tmp/pslook/video.txt";
 constexpr const char* kMediaInShell="/system_tmp/pslook_media";
 constexpr const char* kStopFile="/system_tmp/pslook/stop";
 std::vector<std::string> g_mounts;
+int g_ui_socket=-1;
+pid_t g_shellui_started_pid=-1;
+
+void open_ui_channel() {
+    g_ui_socket=socket(AF_INET,SOCK_DGRAM,0);
+    if(g_ui_socket<0)return;
+    int reuse=1;
+    (void)setsockopt(g_ui_socket,SOL_SOCKET,SO_REUSEADDR,&reuse,sizeof(reuse));
+    sockaddr_in addr{};
+    addr.sin_family=AF_INET;
+    addr.sin_port=htons(9051);
+    addr.sin_addr.s_addr=htonl(INADDR_LOOPBACK);
+    if(bind(g_ui_socket,reinterpret_cast<sockaddr*>(&addr),sizeof(addr))!=0) {
+        close(g_ui_socket);
+        g_ui_socket=-1;
+        return;
+    }
+    (void)fcntl(g_ui_socket,F_SETFL,O_NONBLOCK);
+}
+
+void poll_ui_channel() {
+    if(g_ui_socket<0)return;
+    for(;;) {
+        char packet[1500]{};
+        const ssize_t n=recvfrom(g_ui_socket,packet,sizeof(packet)-1,0,nullptr,nullptr);
+        if(n<0) {
+            if(errno==EAGAIN || errno==EWOULDBLOCK)break;
+            break;
+        }
+        if(n<1)continue;
+        packet[n]=0;
+        const char kind=packet[0];
+        const char* body=packet+1;
+        const std::size_t body_len=static_cast<std::size_t>(n-1);
+        if(kind=='L') {
+            const int fd=open("/system_tmp/pslook/shellui.log",O_WRONLY|O_CREAT|O_APPEND,0666);
+            if(fd>=0) {
+                (void)write(fd,body,body_len);
+                if(body_len==0 || body[body_len-1]!='\\n')(void)write(fd,"\\n",1);
+                close(fd);
+            }
+            const char* marker=std::strstr(body,"PSLook ShellUI module starting (pid ");
+            if(marker) {
+                int parsed=0;
+                if(std::sscanf(marker,"PSLook ShellUI module starting (pid %d)",&parsed)==1 && parsed>1)
+                    g_shellui_started_pid=static_cast<pid_t>(parsed);
+            }
+        } else if(kind=='S') {
+            const int fd=open("/system_tmp/pslook/status.txt",O_WRONLY|O_CREAT|O_TRUNC,0666);
+            if(fd>=0) {
+                (void)write(fd,body,body_len);
+                (void)write(fd,"\\n",1);
+                close(fd);
+            }
+        }
+    }
+}
 
 void notify(const char* message) {
     struct Request { char unused[45]; char message[3075]; } req{};
@@ -128,13 +188,8 @@ bool validate_video() {
 
 bool wait_for_module(pid_t pid) {
     for(int i=0;i<60;++i) {
-        const int fd=open("/system_tmp/pslook/injected",O_RDONLY);
-        if(fd>=0) {
-            char buf[32]{};
-            const auto n=read(fd,buf,sizeof(buf)-1);
-            close(fd);
-            if(n>0 && static_cast<pid_t>(std::atoi(buf))==pid)return true;
-        }
+        poll_ui_channel();
+        if(g_shellui_started_pid==pid)return true;
         usleep(100000);
     }
     return false;
@@ -200,6 +255,8 @@ int main(int,char**) {
         return 2;
     }
     write_daemon_pid();
+    open_ui_channel();
+    if(g_ui_socket<0) notify("PSLook: could not open ShellUI diagnostics channel.");
     if(!mount_media_everywhere()) {
         notify("PSLook: could not mount /data/wallpaper into the ShellUI sandbox.");
         return 3;
@@ -216,6 +273,7 @@ int main(int,char**) {
     pid_t injected=-1;
     int retry=0;
     while(access(kStopFile,F_OK)!=0) {
+        poll_ui_channel();
         const pid_t current=shellui_pid();
         if(current>1 && current!=injected) {
             if(!mount_media_everywhere() || !write_control()) {
@@ -226,6 +284,7 @@ int main(int,char**) {
             char message[128];
             std::snprintf(message,sizeof(message),"PSLook: connecting to Home (ShellUI PID %d).",static_cast<int>(current));
             notify(message);
+            g_shellui_started_pid=-1;
             if(Inject_Toolbox(current,pslook_shellui_elf_start) && wait_for_module(current)) {
                 injected=current;
                 retry=0;
@@ -245,6 +304,7 @@ int main(int,char**) {
         sleep(3); // allow the UI-thread player shutdown to finish before unmounting its media
     }
     unmount_media();
+    if(g_ui_socket>=0)close(g_ui_socket);
     (void)unlink(kControlFile);
     (void)unlink(kStopFile);
     (void)unlink("/system_tmp/pslook/injected");
