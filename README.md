@@ -1,33 +1,49 @@
-# PSLook — PS5 wallpaper engine
+# PSLook — standalone PS5 Home video wallpaper
 
-PSLook is being built as a native Home-background engine, not a fullscreen video player or foreground overlay.
+PSLook is a native Home-background payload. It is not a fullscreen player, browser panel, or foreground overlay.
 
-## Engine core implemented
-- Wallpaper library: add/remove/select entries, previous/next navigation, repeat modes (off/one/all), and shuffle setting.
-- Playback controller: explicit empty/ready/playing/paused/stopped/error states; load, play, pause, stop, and restart operations.
-- Backend contract: the controller talks to a decoder/renderer interface, so platform-specific media and Home integration remain separate from the portable engine.
-- Portable C++17 core with host-side tests.
-- PS5 ELF probe checks `/data/wallpaper/1.mp4` and reports diagnostics.
+## Independence
 
-## What is not falsely claimed
-The library and playback state machine are implemented, but no PS5 video decoder or native Home background renderer is connected yet. `PlaybackBackend` is an interface, not a pretend implementation. A generic ELF loader does not grant access to the Home compositor. The required platform integration must submit decoded frames to the Home background layer behind icons; fullscreen windows and foreground overlays are not substitutes.
+- No OnionHEN installation, daemon, toolbox, or runtime library is required.
+- The payload contains its own ShellUI injector, process helpers, and x64 detour backend.
+- It uses the public PS5 Payload SDK as its toolchain and expects an already jailbroken PS5 payload environment/ELF loader to launch it. It does not contain a jailbreak exploit.
+- No kernel patch is written to persistent storage. The media folder is exposed to ShellUI through temporary read-only nullfs mounts under the ShellUI sandboxes' `/system_tmp` paths. PSLook does not remount or modify `/system_ex`.
 
-## Media layout
-- `/data/wallpaper/` — intended wallpaper media directory.
-- `/data/wallpaper/1.mp4` — initial default media path retained for compatibility.
-- The library supports multiple entries in memory; on-device scanning and persistent settings are future platform tasks.
+## Current target
 
-## Build and test portable engine
+- Primary target: PS5 firmware **10.01**.
+- Other firmware versions are not claimed as supported until separately built and tested.
+- Video input: `/data/wallpaper/1.mp4`.
+- Sony's ShellUI video backend is used to put the video behind Home icons.
+- Tested format target: MP4, H.264, up to 1920×1080 at 60 fps. 4K is not supported by this Home video path.
 
-```bash
-cmake -S engine/pslook -B build
-cmake --build build --parallel
-ctest --test-dir build --output-on-failure
+## Build
+
+Install the PS5 Payload SDK v0.50 and run:
+
+```sh
+make -C engine/pslook/ps5 PS5_PAYLOAD_SDK=/path/to/ps5-payload-sdk clean all
 ```
 
-## PS5 build
-Open **Actions → PSLook PS5 Build**. The workflow builds a PS5-targeted diagnostic ELF with the pinned public PS5 Payload SDK and verifies its ELF architecture. The probe is not the wallpaper renderer and does not play video.
+The build produces:
 
-A successful CI build is not proof of hardware execution or Home rendering. Firmware 4.03–13.60 remains an unverified target range.
+- `pslook.elf` — standalone payload/daemon to launch.
+- `pslook_shellui.elf` — the module embedded inside the payload and injected into ShellUI.
 
-No exploit chain, kernel patch, Shell injection, or security-bypass implementation is included.
+GitHub Actions builds both ELFs and checks their architecture.
+
+## Use
+
+1. Create `/data/wallpaper/` on the console.
+2. Put the video at `/data/wallpaper/1.mp4`.
+3. Launch `pslook.elf` with a PS5 ELF loader after the console's jailbreak environment is already active.
+4. PSLook finds `SceShellUI`, mounts the media directory read-only into its sandbox view, and injects its own background module. It retries when ShellUI restarts.
+5. To stop PSLook, create `/system_tmp/pslook/stop`. The payload unmounts its temporary media mounts on exit.
+
+## Important status
+
+A successful CI build proves only that the ELFs compile and have the expected architecture. It does **not** prove successful injection or video presentation on physical hardware. The 10.01 target must still be tested on a console before this can be called a verified release.
+
+## Credits and licensing
+
+The ShellUI video-rendering logic is derived from LiveShell (GPL-3.0). The bundled process-injection components are derived from etaHEN's libNineS (GPL-3.0). HDE64 is included under its BSD-style license. See `THIRD_PARTY_NOTICES.md`.
