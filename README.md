@@ -1,42 +1,33 @@
-# PSLook — PS5 engine
+# PSLook — PS5 wallpaper engine
 
-PSLook is an engine-only project. There is no web panel, Studio, remote UI, or playlist manager.
+PSLook is being built as a native Home-background engine, not a fullscreen video player or foreground overlay.
 
-## Current deliverables
-- Portable C++ core with host-side tests.
-- A PS5-targeted ELF **probe** built with the public PS5 Payload SDK.
-- Fixed media contract: `/data/wallpaper/1.mp4`.
+## Engine core implemented
+- Wallpaper library: add/remove/select entries, previous/next navigation, repeat modes (off/one/all), and shuffle setting.
+- Playback controller: explicit empty/ready/playing/paused/stopped/error states; load, play, pause, stop, and restart operations.
+- Backend contract: the controller talks to a decoder/renderer interface, so platform-specific media and Home integration remain separate from the portable engine.
+- Portable C++17 core with host-side tests.
+- PS5 ELF probe checks `/data/wallpaper/1.mp4` and reports diagnostics.
 
-The PS5 probe checks whether the configured MP4 exists and has an MP4 `ftyp` signature, then reports the result through a console notification. It is a real PS5-targeted diagnostic payload, **not a video player**.
+## What is not falsely claimed
+The library and playback state machine are implemented, but no PS5 video decoder or native Home background renderer is connected yet. `PlaybackBackend` is an interface, not a pretend implementation. A generic ELF loader does not grant access to the Home compositor. The required platform integration must submit decoded frames to the Home background layer behind icons; fullscreen windows and foreground overlays are not substitutes.
 
-## Feature status
+## Media layout
+- `/data/wallpaper/` — intended wallpaper media directory.
+- `/data/wallpaper/1.mp4` — initial default media path retained for compatibility.
+- The library supports multiple entries in memory; on-device scanning and persistent settings are future platform tasks.
 
-| Feature | Status |
-|---|---|
-| Host core and tests | Implemented |
-| PS5 ELF probe | Built by GitHub Actions |
-| Check `/data/wallpaper/1.mp4` | Implemented in probe |
-| Decode and play video/audio | Not implemented |
-| Render behind PS5 Home icons | Not implemented |
-| Standalone native Home integration | No supported interface established |
-| Firmware 4.03–13.60 | Target range only; not verified |
+## Build and test portable engine
 
-A generic ELF loader starts a payload; it does not provide a Home background rendering layer. PSLook will only claim the behind-icons feature after a supported renderer exists and is tested on hardware. A fullscreen player or foreground overlay is not an acceptable substitute.
-
-## PS5 build
-Open **Actions → PSLook PS5 Build**. The workflow downloads the pinned PS5 Payload SDK v0.50 release, verifies its SHA-256, builds `pslook_probe.elf`, checks that the output is an x86-64 ELF, and uploads it as an artifact.
-
-The SDK is work-in-progress and does not provide full homebrew application support. A successful ELF build does not prove native Home rendering or video playback.
-
-## Host tests
 ```bash
 cmake -S engine/pslook -B build
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-## Source layout
-- `engine/pslook/` — portable core, PS5 probe, and tests.
-- `.github/workflows/` — reproducible CI builds.
+## PS5 build
+Open **Actions → PSLook PS5 Build**. The workflow builds a PS5-targeted diagnostic ELF with the pinned public PS5 Payload SDK and verifies its ELF architecture. The probe is not the wallpaper renderer and does not play video.
 
-No exploit, kernel patch, Shell injection, or security-bypass implementation is included.
+A successful CI build is not proof of hardware execution or Home rendering. Firmware 4.03–13.60 remains an unverified target range.
+
+No exploit chain, kernel patch, Shell injection, or security-bypass implementation is included.
