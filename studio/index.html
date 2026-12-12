@@ -1,155 +1,150 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#090b12">
-  <title>PSLook Studio</title>
-  <style>
-    :root{color-scheme:dark;--bg:#090b12;--panel:#111622;--panel2:#171e2c;--line:#283247;--muted:#8d9ab0;--text:#edf3ff;--accent:#8b7cff;--cyan:#62d9e8;--good:#5bd6a1}
-    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -15%,#29245c 0,transparent 42%),var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
-    button,input{font:inherit}button{cursor:pointer;color:inherit}.shell{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
-    aside{border-right:1px solid var(--line);padding:26px 17px;background:#0b0e17cc}.brand{display:flex;align-items:center;gap:11px;font-size:19px;font-weight:800;letter-spacing:-.7px;padding:0 10px 30px}.logo{width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,var(--accent),var(--cyan));display:grid;place-items:center;color:#080b13;font-weight:900}
-    .navlabel{color:#66748d;font-size:10px;font-weight:800;letter-spacing:1.6px;padding:14px 12px 8px}.nav{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border:0;border-radius:10px;background:transparent;color:#9eabc0;text-align:left;margin:2px 0}.nav.active,.nav:hover{background:#24233d;color:#fff}.nav span:first-child{width:19px;text-align:center}
-    .sidefoot{position:sticky;top:calc(100vh - 100px);margin:38px 8px 0;padding:13px;border:1px solid var(--line);border-radius:12px;color:var(--muted);font-size:11px}.sidefoot strong{display:block;color:#dce5f6;font-size:12px;margin-bottom:4px}
-    main{padding:30px clamp(18px,4vw,54px) 60px;max-width:1600px;width:100%;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:30px}.eyebrow{color:var(--cyan);font-size:10px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase}.top h1{font-size:28px;letter-spacing:-1px;margin:4px 0}.sub{color:var(--muted);margin:0}.status{border:1px solid #28483f;background:#10251f;color:var(--good);padding:8px 12px;border-radius:999px;font-size:11px;white-space:nowrap}
-    .hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(240px,.65fr);gap:18px}.panel{background:linear-gradient(145deg,#151c2a,#101520);border:1px solid var(--line);border-radius:17px;overflow:hidden}.preview{padding:15px}.panelhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:13px}.panelhead h2,.sectionhead h2{font-size:14px;margin:0}.pill{font-size:10px;color:#aab7ca;border:1px solid var(--line);border-radius:99px;padding:4px 8px}
-    .screen{aspect-ratio:16/9;position:relative;background:linear-gradient(130deg,#171b39,#253c55 48%,#15182b);border-radius:11px;overflow:hidden;display:grid;place-items:center}.screen:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#070a13a8,transparent 48%);pointer-events:none}.screen video{width:100%;height:100%;object-fit:cover;display:none}.screen .empty{text-align:center;z-index:1;color:#cbd6eb}.empty .orb{width:54px;height:54px;border:1px solid #ffffff50;border-radius:50%;display:grid;place-items:center;margin:0 auto 10px;background:#ffffff12;font-size:20px}.empty small{display:block;color:#a5b4ce;margin-top:4px}.screen.loaded .empty{display:none}.screen.loaded video{display:block}.screenlabel{position:absolute;z-index:2;bottom:13px;left:15px;font-size:11px;text-shadow:0 1px 5px #000}.screenlabel b{display:block;font-size:13px}
-    .controls{display:flex;align-items:center;gap:9px;margin-top:13px;flex-wrap:wrap}.btn{border:1px solid var(--line);border-radius:9px;background:#1a2231;padding:9px 13px;font-size:12px}.btn:hover{border-color:#7770d8}.btn.primary{background:linear-gradient(110deg,#8978ff,#6a6de0);border:0;color:white;font-weight:700}.btn:disabled{opacity:.45;cursor:not-allowed}.hint{margin-left:auto;color:var(--muted);font-size:10px}
-    .quick{padding:19px}.quick h2{font-size:14px;margin:0 0 16px}.metric{padding:13px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.metric:last-of-type{border:0}.metric span{color:var(--muted);font-size:12px}.metric strong{font-size:14px}.notice{margin-top:16px;border:1px solid #51472d;background:#292316;color:#d8c58f;padding:12px;border-radius:10px;font-size:11px}
-    .sectionhead{display:flex;justify-content:space-between;align-items:center;margin:28px 0 13px}.library{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.media{border:1px solid var(--line);border-radius:13px;background:var(--panel);overflow:hidden;min-width:0}.thumb{aspect-ratio:16/9;background:linear-gradient(135deg,#24264b,#24505b);display:grid;place-items:center;color:#ffffff9a;font-size:24px}.thumb video{width:100%;height:100%;object-fit:cover}.mediainfo{padding:11px}.filename{font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.meta{font-size:10px;color:var(--muted);margin-top:3px}.mediaactions{display:flex;gap:6px;margin-top:10px}.mini{font-size:10px;padding:6px 8px;border:1px solid var(--line);background:#171e2a;border-radius:7px}.emptylib{grid-column:1/-1;border:1px dashed #354057;border-radius:13px;padding:25px;text-align:center;color:var(--muted)}
-    .settings{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}.setting{padding:15px}.setting strong{display:block;font-size:12px}.setting p{font-size:10px;color:var(--muted);margin:4px 0 12px}.switchrow{display:flex;justify-content:space-between;align-items:center}.switch{appearance:none;width:34px;height:19px;border-radius:99px;background:#394357;position:relative;cursor:pointer}.switch:checked{background:#7768eb}.switch:before{content:"";position:absolute;width:13px;height:13px;border-radius:50%;background:white;top:3px;left:3px;transition:.15s}.switch:checked:before{left:18px}
-    footer{margin-top:35px;color:#65728a;font-size:10px;display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:15px}
-    @media(max-width:900px){.hero{grid-template-columns:1fr}.library{grid-template-columns:repeat(2,minmax(0,1fr))}.settings{grid-template-columns:1fr 1fr}}
-    @media(max-width:620px){.shell{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line);padding:12px}.brand{padding:0 8px 10px}.navlabel,.sidefoot{display:none}.navs{display:flex;overflow:auto}.nav{white-space:nowrap;width:auto;padding:8px 10px}main{padding:22px 14px}.top{align-items:flex-start}.top h1{font-size:23px}.status{font-size:9px}.settings{grid-template-columns:1fr}footer{flex-direction:column}}
-  </style>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090a10">
+<title>PSLook Studio</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
+:root{color-scheme:dark;--bg:#090a10;--side:#0d0f18;--panel:#121522;--panel2:#181c2c;--line:#262b40;--muted:#8c93aa;--text:#f4f5ff;--purple:#9a83ff;--blue:#6c9cff;--cyan:#6ee7e0;--green:#63d7a3;--gold:#e9c779;--red:#ff7f94;--r:18px}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -20%,#30265d 0,transparent 37%),radial-gradient(ellipse at 8% 60%,#142b3a55,transparent 32%),var(--bg);color:var(--text);font:14px 'DM Sans',system-ui,sans-serif;min-height:100vh}button,input,select{font:inherit}button{cursor:pointer;color:inherit}.app{min-height:100vh;display:grid;grid-template-columns:250px minmax(0,1fr)}
+aside{background:#0b0d15eF;border-right:1px solid var(--line);padding:24px 16px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;z-index:5;backdrop-filter:blur(20px)}
+.brand{display:flex;align-items:center;gap:12px;padding:3px 9px 31px}.brandmark{width:39px;height:39px;border-radius:13px;background:linear-gradient(140deg,#a18bff,#66dfe2);display:grid;place-items:center;color:#0b0b17;font:700 23px 'Space Grotesk';box-shadow:0 6px 24px #8877ff44}.brandname{font:700 20px 'Space Grotesk';letter-spacing:-.8px}.brandname small{display:block;color:#828aa3;font:700 9px 'DM Sans';letter-spacing:2.5px;margin-top:1px}
+.navlabel{font-size:9px;font-weight:800;letter-spacing:1.9px;color:#646d86;padding:13px 12px 8px}.nav{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:transparent;border:1px solid transparent;color:#929ab0;padding:11px 12px;border-radius:11px;margin:2px 0;font-size:12px;transition:.18s}.nav .ico{width:19px;text-align:center;font-size:16px}.nav:hover{background:#ffffff08;color:white}.nav.active{background:linear-gradient(100deg,#8c78ff28,#69dfe010);border-color:#8876ff35;color:#fff}.nav.active .ico{color:#b4a5ff}.sidebottom{margin-top:auto}.profile{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:17px 7px 3px}.avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(140deg,#826dff,#4fc9cf);display:grid;place-items:center;font-weight:800;color:#0c1020}.profile b{font-size:11px;display:block}.profile small{font-size:9px;color:var(--muted)}
+main{padding:27px clamp(18px,4vw,55px) 55px;max-width:1700px;width:100%;margin:auto}.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:29px;gap:16px}.crumb{font-size:10px;color:#8e95ac;letter-spacing:1.4px;font-weight:700}.crumb span{color:var(--purple)}.topright{display:flex;align-items:center;gap:10px}.connection{font-size:10px;color:var(--gold);background:#342b183d;border:1px solid #6a583333;padding:8px 11px;border-radius:30px}.connection i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--gold);margin-right:6px;vertical-align:1px}.iconbtn{width:35px;height:35px;border-radius:10px;border:1px solid var(--line);background:#151927;color:#b5bdd1}
+.pagehead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:22px}.eyebrow{font-size:9px;letter-spacing:2px;color:var(--cyan);font-weight:800}.pagehead h1{font:700 clamp(25px,3vw,34px) 'Space Grotesk';letter-spacing:-1.3px;margin:5px 0}.pagehead p{color:var(--muted);font-size:12px;margin:0}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:#1a2030;color:#e7e9f4;padding:10px 14px;border-radius:10px;font-size:11px;font-weight:700;transition:.18s}.btn:hover{border-color:#8171d8;transform:translateY(-1px)}.btn.primary{border:0;background:linear-gradient(110deg,#947eff,#6b83f4);color:#fff;box-shadow:0 7px 22px #8375ff30}.btn.ghost{background:transparent}.btn.small{padding:7px 10px;font-size:10px}.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.panel{background:linear-gradient(145deg,#171b2aee,#111521f2);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 14px 40px #00000017}.hero{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(250px,.55fr);gap:16px}.previewpanel{padding:15px}.panelhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}.panelhead h2{font-size:12px;margin:0}.tag{border:1px solid #3a4058;border-radius:30px;color:#aab1c6;padding:5px 9px;font-size:9px;letter-spacing:.7px}.stage{aspect-ratio:16/8.9;border-radius:13px;overflow:hidden;position:relative;background:radial-gradient(ellipse at 72% 28%,#4e4b85 0,transparent 35%),radial-gradient(ellipse at 25% 80%,#1c8190 0,transparent 37%),linear-gradient(135deg,#14172b,#252c49 55%,#111522);display:grid;place-items:center;isolation:isolate}.stage:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#070911d9,transparent 52%);z-index:1;pointer-events:none}.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}.stage.playing video{display:block}.stage.playing .stageempty{display:none}.stageempty{text-align:center;z-index:2}.playorb{width:53px;height:53px;border-radius:50%;border:1px solid #ffffff50;background:#ffffff13;display:grid;place-items:center;margin:0 auto 12px;font-size:18px;box-shadow:0 0 45px #a28cff22}.stageempty b{font:600 14px 'Space Grotesk'}.stageempty small{display:block;color:#a9b1c8;font-size:10px;margin-top:5px}.screenmeta{position:absolute;z-index:2;bottom:15px;left:17px;right:17px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}.screenmeta b{display:block;font:600 14px 'Space Grotesk';text-shadow:0 2px 10px #000}.screenmeta small{font-size:9px;color:#c0c6d7}.screenmeta .nowplaying{font-size:9px;background:#090c17aa;border:1px solid #ffffff24;padding:6px 9px;border-radius:30px;backdrop-filter:blur(10px)}
+.previewcontrols{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:13px}.progress{height:3px;background:#30364a;border-radius:5px;margin-top:13px;overflow:hidden}.progress span{height:100%;width:0;background:linear-gradient(90deg,var(--purple),var(--cyan));display:block}
+.stats{padding:18px}.stats h2{font-size:12px;margin:0 0 15px}.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.stat{padding:13px;border:1px solid #2a3044;border-radius:12px;background:#ffffff04}.stat strong{font:700 23px 'Space Grotesk';display:block}.stat span{font-size:9px;color:var(--muted)}.stat .accent{color:#b5a5ff}.divider{height:1px;background:var(--line);margin:16px 0}.enginebox{padding:12px;border-radius:12px;background:#30281855;border:1px solid #6a57332e}.enginebox b{font-size:10px;color:var(--gold)}.enginebox p{font-size:10px;line-height:1.55;color:#b7ad94;margin:5px 0 0}
+.section{margin-top:27px}.sectionhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px;gap:10px}.sectionhead h2{font:600 15px 'Space Grotesk';margin:0}.sectionhead p{font-size:10px;color:var(--muted);margin:3px 0 0}.librarytools{display:flex;gap:8px;align-items:center}.search{width:180px;background:#131827;border:1px solid var(--line);border-radius:9px;padding:8px 10px;color:white;font-size:10px;outline:none}.search:focus{border-color:#8e7bff}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.wall{border:1px solid var(--line);border-radius:13px;background:#131725;overflow:hidden;min-width:0;transition:.2s}.wall:hover{transform:translateY(-3px);border-color:#625a9b;box-shadow:0 12px 25px #0004}.wallthumb{aspect-ratio:16/9;background:linear-gradient(135deg,#26284c,#28505c);position:relative;display:grid;place-items:center;color:#ffffff90;font-size:22px;overflow:hidden}.wallthumb video{width:100%;height:100%;object-fit:cover}.wallthumb .duration{position:absolute;right:8px;bottom:7px;background:#080b13c9;padding:3px 6px;border-radius:5px;font-size:8px;color:white}.wallinfo{padding:11px}.walltitle{font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wallsub{font-size:9px;color:var(--muted);margin-top:4px}.wallactions{display:flex;gap:5px;margin-top:10px}.empty{grid-column:1/-1;padding:30px;border:1px dashed #384057;border-radius:14px;text-align:center;color:var(--muted);font-size:11px}.empty b{display:block;color:#dfe3f1;font-size:13px;margin-bottom:5px}
+.playlistgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.playlist{padding:14px;display:flex;gap:12px;align-items:center}.playlistart{width:49px;height:49px;border-radius:11px;background:linear-gradient(140deg,#7866dd,#48b7bd);display:grid;place-items:center;font-size:20px;flex:none}.playlist b{font-size:11px;display:block}.playlist small{font-size:9px;color:var(--muted)}
+.effects{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.effect{padding:14px}.effecttop{display:flex;justify-content:space-between;align-items:center}.effect b{font-size:11px}.effect p{font-size:9px;color:var(--muted);margin:6px 0 0}.toggle{appearance:none;width:34px;height:19px;border-radius:20px;background:#394056;position:relative;cursor:pointer;transition:.2s}.toggle:before{content:"";position:absolute;width:13px;height:13px;left:3px;top:3px;border-radius:50%;background:#c9ccda;transition:.2s}.toggle:checked{background:#7d6de5}.toggle:checked:before{left:18px;background:white}
+.fwrow{display:grid;grid-template-columns:1fr auto;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);gap:12px}.fwrow:last-child{border:0}.fwrow b{font-size:11px}.fwrow small{display:block;color:var(--muted);font-size:9px;margin-top:3px}.state{font-size:9px;color:var(--gold);border:1px solid #69573355;padding:5px 8px;border-radius:30px}
+.view{display:none}.view.active{display:block;animation:fade .25s ease}@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.toast{position:fixed;bottom:22px;right:22px;background:#20263a;border:1px solid #444d69;border-radius:11px;padding:12px 16px;font-size:11px;box-shadow:0 15px 40px #0008;z-index:20;opacity:0;transform:translateY(10px);pointer-events:none;transition:.25s}.toast.show{opacity:1;transform:none}
+.dropcover{display:none;position:fixed;inset:14px;z-index:30;background:#17172ddd;border:2px dashed #a18bff;border-radius:25px;backdrop-filter:blur(12px);place-items:center;text-align:center;font:700 24px 'Space Grotesk'}.dropcover.show{display:grid}
+footer{display:flex;justify-content:space-between;gap:10px;color:#68718a;font-size:9px;border-top:1px solid var(--line);padding-top:15px;margin-top:34px}
+@media(max-width:1050px){.grid{grid-template-columns:repeat(3,1fr)}.hero{grid-template-columns:1fr}.stats{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center}.stats h2{grid-column:1/-1;margin-bottom:-8px}.statgrid{min-width:260px}.enginebox{max-width:340px}}
+@media(max-width:760px){.app{grid-template-columns:1fr}aside{height:auto;position:relative;padding:12px;border-right:0;border-bottom:1px solid var(--line)}.brand{padding:0 7px 9px}.brandmark{width:31px;height:31px}.brandname{font-size:16px}.navlabel,.sidebottom{display:none}.navlist{display:flex;overflow:auto;gap:3px}.nav{white-space:nowrap;width:auto;padding:8px 10px}.nav .ico{width:auto}main{padding:20px 14px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.playlistgrid{grid-template-columns:1fr 1fr}.effects{grid-template-columns:1fr 1fr}.pagehead{align-items:flex-start;flex-direction:column}.topbar{margin-bottom:20px}}
+@media(max-width:480px){.stats{display:block}.statgrid{min-width:0}.enginebox{margin-top:12px}.playlistgrid,.effects{grid-template-columns:1fr}.search{width:130px}.screenmeta .nowplaying{display:none}footer{flex-direction:column}}
+</style>
 </head>
 <body>
-<div class="shell">
-  <aside>
-    <div class="brand"><div class="logo">P</div> PSLook <span style="font-size:10px;color:#8390a7;font-weight:500">STUDIO</span></div>
-    <div class="navlabel">WORKSPACE</div>
-    <div class="navs">
-      <button class="nav active"><span>▦</span> Overview</button>
-      <button class="nav" id="navLibrary"><span>▣</span> My wallpapers</button>
-      <button class="nav" id="navPlaylists"><span>≋</span> Playlists</button>
-      <button class="nav" id="navLooks"><span>✧</span> Looks & effects</button>
-    </div>
-    <div class="navlabel">SYSTEM</div>
-    <button class="nav" id="navFirmware"><span>◈</span> Firmware status</button>
-    <div class="sidefoot"><strong>Studio preview · v0.1</strong>Local media workspace. Console pairing is not available yet.</div>
-  </aside>
-  <main>
-    <header class="top">
-      <div><div class="eyebrow">YOUR CONSOLE, YOUR STYLE</div><h1>Wallpaper Studio</h1><p class="sub">Shape the atmosphere of your PS5 home screen.</p></div>
-      <div class="status">● LOCAL MODE</div>
-    </header>
-    <section class="hero">
-      <div class="panel preview">
-        <div class="panelhead"><h2>Live preview</h2><span class="pill">16:9 · VIDEO</span></div>
-        <div class="screen" id="screen">
-          <div class="empty"><div class="orb">▶</div><b>Your next home-screen vibe starts here</b><small>Add a video to preview it in Studio</small></div>
-          <video id="player" muted loop playsinline controls></video>
-          <div class="screenlabel"><b id="previewName">PSLook Preview</b><span>Studio preview · not applied to console</span></div>
-        </div>
-        <div class="controls">
-          <label class="btn primary" for="fileInput">＋ Add media</label>
-          <input id="fileInput" type="file" accept="video/mp4,video/webm,video/quicktime" multiple hidden>
-          <button class="btn" id="playBtn" disabled>▶ Play</button>
-          <button class="btn" id="muteBtn" disabled>◖ Sound</button>
-          <span class="hint">MP4 / WebM recommended</span>
-        </div>
-      </div>
-      <div class="panel quick">
-        <h2>Workspace overview</h2>
-        <div class="metric"><span>Media items</span><strong id="mediaCount">0</strong></div>
-        <div class="metric"><span>Playlists</span><strong id="playlistCount">0</strong></div>
-        <div class="metric"><span>Preview status</span><strong id="previewStatus">Idle</strong></div>
-        <div class="metric"><span>Console connection</span><strong style="color:#e0bd72">Not paired</strong></div>
-        <div class="notice"><b>Heads up</b><br>Studio is currently a local browser workspace. PS5 transfer and native Home wallpaper control will arrive after the console engine integration is verified.</div>
-      </div>
-    </section>
-    <div class="sectionhead" id="library"><h2>Your media library</h2><button class="btn" id="sortBtn">Recently added ↓</button></div>
-    <section class="library" id="mediaGrid"><div class="emptylib">No wallpapers yet. Add a video to start building your library.</div></section>
-    <div class="sectionhead" id="playlists"><h2>Playlists</h2><button class="btn" id="newPlaylist">＋ New playlist</button></div>
-    <section class="panel" style="padding:15px" id="playlistPanel"><span style="color:var(--muted);font-size:11px">Create collections for different moods, games or seasons. Playlist data stays in this browser.</span><div id="playlistList" style="margin-top:10px"></div></section>
-    <div class="sectionhead" id="looks"><h2>Looks & effects</h2><span class="pill">STUDIO SETTINGS</span></div>
-    <section class="settings">
-      <div class="panel setting"><div class="switchrow"><strong>Dim overlay</strong><input class="switch" type="checkbox" data-effect="dim"></div><p>Subtle darkening for a calmer home screen.</p></div>
-      <div class="panel setting"><div class="switchrow"><strong>Vignette</strong><input class="switch" type="checkbox" data-effect="vignette"></div><p>Soft edges to keep focus on the center.</p></div>
-      <div class="panel setting"><div class="switchrow"><strong>Haze</strong><input class="switch" type="checkbox" data-effect="haze"></div><p>A gentle atmospheric finish.</p></div>
-    </section>
-    <div class="sectionhead" id="firmware"><h2>Firmware & engine status</h2><span class="pill">RESEARCH TRACK</span></div>
-    <section class="panel" style="padding:16px">
-      <div class="metric"><span>Requested range</span><strong>4.03 – 13.60</strong></div>
-      <div class="metric"><span>Engine integration</span><strong style="color:#e0bd72">Research</strong></div>
-      <div class="metric"><span>Verified firmware builds</span><strong>0</strong></div>
-      <p style="font-size:10px;color:var(--muted);margin:12px 0 0">A firmware is marked supported only after a reproducible build and feature test on that exact version.</p>
-    </section>
-    <footer><span>PSLOOK STUDIO · BUILT FOR PERSONALIZATION</span><span>Local preview only · No console changes are made</span></footer>
-  </main>
+<div class="app">
+<aside>
+ <div class="brand"><div class="brandmark">P</div><div class="brandname">PSLook<small>STUDIO / CONTROL</small></div></div>
+ <div class="navlabel">WORKSPACE</div>
+ <div class="navlist">
+  <button class="nav active" data-view="overview"><span class="ico">⌂</span> Overview</button>
+  <button class="nav" data-view="library"><span class="ico">▧</span> Wallpaper library</button>
+  <button class="nav" data-view="playlists"><span class="ico">≋</span> Collections</button>
+  <button class="nav" data-view="effects"><span class="ico">✧</span> Looks & effects</button>
+ </div>
+ <div class="navlabel">SYSTEM</div>
+ <div class="navlist"><button class="nav" data-view="firmware"><span class="ico">◈</span> Firmware & engine</button></div>
+ <div class="sidebottom"><div class="profile"><div class="avatar">S</div><div><b>SinnerShadow</b><small>PSLook workspace · v0.2</small></div></div></div>
+</aside>
+<main>
+ <div class="topbar"><div class="crumb">PSLOOK <span>/</span> <b id="crumb">OVERVIEW</b></div><div class="topright"><div class="connection"><i></i> CONSOLE NOT PAIRED</div><button class="iconbtn" id="helpBtn" title="About">?</button></div></div>
+ <section class="view active" id="view-overview">
+  <div class="pagehead"><div><div class="eyebrow">YOUR CONSOLE. YOUR STYLE.</div><h1>Make it yours.</h1><p>Your personal command center for PS5 wallpapers and visual style.</p></div><div class="actions"><label class="btn primary" for="fileInput">＋ Import wallpapers</label><input id="fileInput" type="file" accept="video/mp4,video/webm,video/quicktime" multiple hidden></div></div>
+  <div class="hero">
+   <div class="panel previewpanel">
+    <div class="panelhead"><h2>WALLPAPER PREVIEW</h2><span class="tag">LIVE STUDIO PREVIEW</span></div>
+    <div class="stage" id="stage"><video id="player" loop playsinline></video><div class="stageempty"><div class="playorb">▶</div><b>A new look is waiting</b><small>Import a video or drop it anywhere in Studio</small></div><div class="screenmeta"><div><b id="currentName">PSLook Atmosphere</b><small>PS5 HOME · PREVIEW</small></div><span class="nowplaying" id="playState">READY TO PREVIEW</span></div></div>
+    <div class="previewcontrols"><button class="btn small" id="playBtn" disabled>▶ Play</button><button class="btn small" id="muteBtn" disabled>◖ Sound on</button><button class="btn small" id="stopBtn" disabled>■ Stop</button><span style="flex:1"></span><span class="tag" id="videoMeta">NO VIDEO SELECTED</span></div>
+    <div class="progress"><span id="progressBar"></span></div>
+   </div>
+   <div class="panel stats">
+    <h2>YOUR WORKSPACE</h2>
+    <div class="statgrid"><div class="stat"><strong class="accent" id="countMedia">0</strong><span>WALLPAPERS</span></div><div class="stat"><strong id="countLists">0</strong><span>COLLECTIONS</span></div><div class="stat"><strong id="countSize">0 MB</strong><span>LOCAL LIBRARY</span></div><div class="stat"><strong id="countFw">0</strong><span>VERIFIED FIRMWARES</span></div></div>
+    <div class="enginebox"><b>ENGINE STATUS · RESEARCH</b><p>Studio is ready for local media management. Native Home integration and console pairing are not available in this preview build.</p></div>
+   </div>
+  </div>
+  <div class="section"><div class="sectionhead"><div><h2>Recently added</h2><p>Your latest wallpaper drops.</p></div><button class="btn small ghost" data-goto="library">View library →</button></div><div class="grid" id="recentGrid"><div class="empty"><b>Your library is empty</b>Import your first MP4 or WebM wallpaper to get started.</div></div></div>
+  <div class="section"><div class="sectionhead"><div><h2>Quick looks</h2><p>Preview-friendly visual treatments.</p></div><button class="btn small ghost" data-goto="effects">Customize →</button></div><div class="effects">
+   <div class="panel effect"><div class="effecttop"><b>Dim overlay</b><input class="toggle" type="checkbox" data-effect="dim"></div><p>Lower the brightness for a cinematic look.</p></div>
+   <div class="panel effect"><div class="effecttop"><b>Vignette</b><input class="toggle" type="checkbox" data-effect="vignette"></div><p>Draw attention toward the center.</p></div>
+   <div class="panel effect"><div class="effecttop"><b>Soft haze</b><input class="toggle" type="checkbox" data-effect="haze"></div><p>Add a subtle atmospheric finish.</p></div>
+  </div></div>
+ </section>
+ <section class="view" id="view-library">
+  <div class="pagehead"><div><div class="eyebrow">YOUR PERSONAL WALLPAPER VAULT</div><h1>Wallpaper library</h1><p>Import, preview and organize your local video collection.</p></div><div class="actions"><label class="btn primary" for="fileInput2">＋ Add media</label><input id="fileInput2" type="file" accept="video/mp4,video/webm,video/quicktime" multiple hidden></div></div>
+  <div class="sectionhead"><div><h2>All wallpapers <span class="tag" id="libraryCount">0 ITEMS</span></h2></div><div class="librarytools"><input class="search" id="searchInput" placeholder="⌕  Search wallpapers..."><select class="search" id="sortSelect"><option value="new">Recently added</option><option value="az">Name A–Z</option><option value="size">Largest first</option></select></div></div>
+  <div class="grid" id="libraryGrid"><div class="empty"><b>No wallpapers yet</b>Use Add media to import videos from your device.</div></div>
+ </section>
+ <section class="view" id="view-playlists">
+  <div class="pagehead"><div><div class="eyebrow">SET THE MOOD</div><h1>Your collections</h1><p>Group wallpapers by game, mood, season or whatever you like.</p></div><button class="btn primary" id="newPlaylist">＋ New collection</button></div>
+  <div class="playlistgrid" id="playlistGrid"><div class="empty"><b>No collections yet</b>Create a collection and add wallpapers from your library.</div></div>
+ </section>
+ <section class="view" id="view-effects">
+  <div class="pagehead"><div><div class="eyebrow">MAKE IT FEEL DIFFERENT</div><h1>Looks & effects</h1><p>Adjust the Studio preview. These settings are saved in this browser.</p></div><button class="btn" id="resetEffects">Reset effects</button></div>
+  <div class="effects">
+   <div class="panel effect"><div class="effecttop"><b>Dim overlay</b><input class="toggle" type="checkbox" data-effect="dim"></div><p>Darken the video preview to reduce visual intensity.</p></div>
+   <div class="panel effect"><div class="effecttop"><b>Vignette</b><input class="toggle" type="checkbox" data-effect="vignette"></div><p>Add darker edges around the frame.</p></div>
+   <div class="panel effect"><div class="effecttop"><b>Soft haze</b><input class="toggle" type="checkbox" data-effect="haze"></div><p>Apply a gentle softened atmosphere.</p></div>
+  </div>
+  <div class="section panel" style="padding:17px"><div class="panelhead"><h2>PREVIEW NOTES</h2><span class="tag">LOCAL ONLY</span></div><p style="font-size:11px;color:var(--muted);line-height:1.8;margin:0">Effects currently change the Studio preview only. They are not yet transferred to the PS5. The final console engine will need its own rendering implementation and performance testing.</p></div>
+ </section>
+ <section class="view" id="view-firmware">
+  <div class="pagehead"><div><div class="eyebrow">COMPATIBILITY TRACKER</div><h1>Firmware & engine</h1><p>Honest compatibility tracking. No fake universal ELF claims.</p></div><span class="state">RESEARCH PHASE</span></div>
+  <div class="panel">
+   <div class="fwrow"><div><b>Requested firmware coverage</b><small>4.03 through 13.60</small></div><span class="state">PLANNED</span></div>
+   <div class="fwrow"><div><b>PS5 Engine integration</b><small>LiveShell architecture and current dependency availability review</small></div><span class="state">RESEARCH</span></div>
+   <div class="fwrow"><div><b>Studio media manager</b><small>Local import, playback, collections and preview effects</small></div><span class="state" style="color:var(--green);border-color:#3a775d66">AVAILABLE</span></div>
+   <div class="fwrow"><div><b>Console pairing / transfer</b><small>Requires a verified console-side service and protocol</small></div><span class="state">NOT READY</span></div>
+   <div class="fwrow"><div><b>Verified firmware builds</b><small>A version is supported only after build and feature tests on that exact firmware.</small></div><span class="state">0 VERIFIED</span></div>
+  </div>
+  <div class="section panel" style="padding:17px"><h2 style="font:600 14px 'Space Grotesk';margin:0 0 9px">Why the engine is a separate phase</h2><p style="font-size:11px;color:var(--muted);line-height:1.8;margin:0">Native PS5 Home wallpaper playback is not the same as a normal browser page or a generic overlay. It depends on system-side integration and compatible runtime components. The public LiveShell project documents a build path tied to OnionHEN source, while the current public OnionHEN repository says its source is closed. We are keeping the Studio useful now while the console-side build path is verified.</p></div>
+ </section>
+ <footer><span>PSLOOK STUDIO · MADE FOR YOUR SETUP</span><span>Local browser library · Console features not yet connected</span></footer>
+</main>
 </div>
+<div class="toast" id="toast"></div><div class="dropcover" id="dropcover">＋ DROP YOUR WALLPAPERS</div>
 <script>
-(() => {
-  const $ = id => document.getElementById(id);
-  const player = $("player"), screen = $("screen");
-  let items = [], playlists = [], current = null, sortNewest = true;
-  const objectUrls = new Map();
-  const safeName = name => name.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const sizeText = n => n < 1048576 ? (n/1024).toFixed(0)+" KB" : (n/1048576).toFixed(1)+" MB";
-  function render(){
-    $("mediaCount").textContent = items.length;
-    $("playlistCount").textContent = playlists.length;
-    const grid = $("mediaGrid");
-    if(!items.length){grid.innerHTML='<div class="emptylib">No wallpapers yet. Add a video to start building your library.</div>';}
-    else {
-      const ordered = [...items].sort((a,b)=>sortNewest?b.added-a.added:a.name.localeCompare(b.name));
-      grid.innerHTML = ordered.map(item => '<article class="media"><div class="thumb">▣</div><div class="mediainfo"><div class="filename" title="'+safeName(item.name)+'">'+safeName(item.name)+'</div><div class="meta">'+sizeText(item.size)+' · '+item.type+'</div><div class="mediaactions"><button class="mini" data-action="preview" data-id="'+item.id+'">Preview</button><button class="mini" data-action="playlist" data-id="'+item.id+'">＋ Playlist</button><button class="mini" data-action="remove" data-id="'+item.id+'">Remove</button></div></div></article>').join("");
-    }
-    $("playlistList").innerHTML = playlists.length ? playlists.map((p,i)=>'<div class="metric"><span>≋ '+safeName(p.name)+' · '+p.items.length+' items</span><button class="mini" data-playlist="'+i+'">Delete</button></div>').join("") : '<span style="color:var(--muted);font-size:11px">No playlists created yet.</span>';
-  }
-  function preview(item){
-    current=item; player.src=objectUrls.get(item.id); player.load(); screen.classList.add("loaded");
-    $("previewName").textContent=item.name; $("previewStatus").textContent="Ready";
-    $("playBtn").disabled=false; $("muteBtn").disabled=false;
-    player.play().then(()=>{$("playBtn").textContent="Ⅱ Pause";$("previewStatus").textContent="Playing";}).catch(()=>{$("previewStatus").textContent="Ready";});
-  }
-  $("fileInput").addEventListener("change",e=>{
-    [...e.target.files].forEach(file=>{
-      if(!file.type.startsWith("video/")) return;
-      const id=crypto.randomUUID(), item={id,name:file.name,size:file.size,type:file.type.split("/")[1].toUpperCase(),added:Date.now()};
-      items.push(item); objectUrls.set(id,URL.createObjectURL(file)); item.file=file;
-    });
-    render(); if(items.length && !current) preview(items[items.length-1]); e.target.value="";
-  });
-  $("mediaGrid").addEventListener("click",e=>{
-    const b=e.target.closest("button[data-action]"); if(!b)return;
-    const item=items.find(x=>x.id===b.dataset.id); if(!item)return;
-    if(b.dataset.action==="preview") preview(item);
-    if(b.dataset.action==="remove"){
-      if(current?.id===item.id){player.pause();player.removeAttribute("src");player.load();screen.classList.remove("loaded");current=null;$("playBtn").disabled=true;$("muteBtn").disabled=true;$("previewStatus").textContent="Idle";}
-      URL.revokeObjectURL(objectUrls.get(item.id));objectUrls.delete(item.id);items=items.filter(x=>x.id!==item.id);playlists.forEach(p=>p.items=p.items.filter(id=>id!==item.id));render();
-    }
-    if(b.dataset.action==="playlist"){
-      if(!playlists.length){alert("Create a playlist first.");return;}
-      const choice=prompt("Add to which playlist?\n"+playlists.map((p,i)=>(i+1)+". "+p.name).join("\n"));
-      const p=playlists[Number(choice)-1];if(p&&!p.items.includes(item.id))p.items.push(item.id);render();
-    }
-  });
-  $("playBtn").addEventListener("click",()=>{if(player.paused){player.play();$("playBtn").textContent="Ⅱ Pause";$("previewStatus").textContent="Playing";}else{player.pause();$("playBtn").textContent="▶ Play";$("previewStatus").textContent="Paused";}});
-  $("muteBtn").addEventListener("click",()=>{player.muted=!player.muted;$("muteBtn").textContent=player.muted?"◖ Sound":"◖ Muted";});
-  player.addEventListener("ended",()=>{$("playBtn").textContent="▶ Play";$("previewStatus").textContent="Ready";});
-  $("sortBtn").addEventListener("click",()=>{sortNewest=!sortNewest;$("sortBtn").textContent=sortNewest?"Recently added ↓":"Name A–Z";render();});
-  $("newPlaylist").addEventListener("click",()=>{const name=prompt("Playlist name");if(name?.trim()){playlists.push({name:name.trim(),items:[]});render();}});
-  $("playlistList").addEventListener("click",e=>{const b=e.target.closest("button[data-playlist]");if(b){playlists.splice(Number(b.dataset.playlist),1);render();}});
-  document.querySelectorAll("[data-effect]").forEach(input=>input.addEventListener("change",()=>{const active=[...document.querySelectorAll("[data-effect]:checked")].map(x=>x.dataset.effect);screen.style.filter=active.includes("dim")?"brightness(.72)":"";screen.style.boxShadow=active.includes("vignette")?"inset 0 0 90px #000b":"";screen.style.outline=active.includes("haze")?"2px solid #9de8f455":"none";}));
-  $("navLibrary").onclick=()=>$("library").scrollIntoView({behavior:"smooth"});
-  $("navPlaylists").onclick=()=>$("playlists").scrollIntoView({behavior:"smooth"});
-  $("navLooks").onclick=()=>$("looks").scrollIntoView({behavior:"smooth"});
-  $("navFirmware").onclick=()=>$("firmware").scrollIntoView({behavior:"smooth"});
-  document.querySelectorAll(".nav").forEach(n=>n.addEventListener("click",()=>{document.querySelectorAll(".nav").forEach(x=>x.classList.remove("active"));n.classList.add("active");}));
-  render();
+(()=> {
+ const $=id=>document.getElementById(id), dbName='pslook-studio-db', storeName='media';
+ let db, items=[], playlists=[], currentId=null, currentUrl=null, toastTimer;
+ const player=$('player'),stage=$('stage');
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const fmtSize=n=>n<1048576?(n/1024).toFixed(0)+' KB':(n/1048576).toFixed(1)+' MB';
+ const fmtTime=s=>{if(!Number.isFinite(s))return 'VIDEO';let m=Math.floor(s/60),r=Math.floor(s%60);return m+':'+String(r).padStart(2,'0')};
+ function notify(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2500)}
+ function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(dbName,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(storeName))req.result.createObjectStore(storeName,{keyPath:'id'})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+ function tx(mode,fn){return new Promise((resolve,reject)=>{const t=db.transaction(storeName,mode),s=t.objectStore(storeName);let req=fn(s);t.oncomplete=()=>resolve(req?.result);t.onerror=()=>reject(t.error)})}
+ async function load(){db=await openDB();items=await tx('readonly',s=>s.getAll());items.sort((a,b)=>b.added-a.added);render()}
+ async function saveItem(item){await tx('readwrite',s=>s.put(item));items.unshift(item);render()}
+ async function deleteItem(id){await tx('readwrite',s=>s.delete(id));items=items.filter(x=>x.id!==id);playlists.forEach(p=>p.ids=p.ids.filter(x=>x!==id));if(currentId===id)stop();render()}
+ function nav(view){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+view));document.querySelectorAll('.nav[data-view]').forEach(n=>n.classList.toggle('active',n.dataset.view===view));$('crumb').textContent=view.toUpperCase();window.scrollTo({top:0,behavior:'smooth'})}
+ document.querySelectorAll('.nav[data-view]').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.view)));
+ document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.goto)));
+ $('helpBtn').onclick=()=>notify('PSLook Studio v0.2 · Local media workspace');
+ async function importFiles(files){let accepted=0;for(const f of [...files]){if(!f.type.startsWith('video/'))continue;const item={id:crypto.randomUUID(),name:f.name,size:f.size,type:f.type,added:Date.now(),blob:f};try{await saveItem(item);accepted++}catch(e){notify('Could not save media. Check browser storage space.');break}}if(accepted){notify(accepted+' wallpaper'+(accepted===1?'':'s')+' imported');if(!currentId)play(items[0].id)}}
+ ['fileInput','fileInput2'].forEach(id=>$(id).addEventListener('change',e=>{importFiles(e.target.files);e.target.value=''}));
+ function urlFor(item){return URL.createObjectURL(item.blob)}
+ async function play(id){const item=items.find(x=>x.id===id);if(!item)return;stop(false);currentId=id;currentUrl=urlFor(item);player.src=currentUrl;player.load();stage.classList.add('playing');$('currentName').textContent=item.name;$('videoMeta').textContent=item.type.split('/').pop().toUpperCase()+' · '+fmtSize(item.size);$('playBtn').disabled=false;$('muteBtn').disabled=false;$('stopBtn').disabled=false;player.muted=true;try{await player.play();$('playBtn').textContent='Ⅱ Pause';$('playState').textContent='NOW PLAYING'}catch{$('playState').textContent='READY'}render()}
+ function stop(clear=true){player.pause();if(clear){player.removeAttribute('src');player.load();stage.classList.remove('playing');currentId=null;$('currentName').textContent='PSLook Atmosphere';$('videoMeta').textContent='NO VIDEO SELECTED';$('playBtn').disabled=true;$('muteBtn').disabled=true;$('stopBtn').disabled=true;$('playBtn').textContent='▶ Play';$('playState').textContent='READY TO PREVIEW';$('progressBar').style.width='0%'}if(currentUrl){URL.revokeObjectURL(currentUrl);currentUrl=null}}
+ $('playBtn').onclick=()=>{if(player.paused){player.play();$('playBtn').textContent='Ⅱ Pause';$('playState').textContent='NOW PLAYING'}else{player.pause();$('playBtn').textContent='▶ Play';$('playState').textContent='PAUSED'}};
+ $('muteBtn').onclick=()=>{player.muted=!player.muted;$('muteBtn').textContent=player.muted?'◖ Sound on':'◖ Muted'};
+ $('stopBtn').onclick=()=>stop();
+ player.addEventListener('timeupdate',()=>{$('progressBar').style.width=(player.duration?player.currentTime/player.duration*100:0)+'%'});
+ player.addEventListener('ended',()=>{$('playBtn').textContent='▶ Play';$('playState').textContent='READY TO PREVIEW'});
+ function thumb(item){return '<div class="wallthumb" data-thumb="'+item.id+'">▶<span class="duration">'+fmtSize(item.size)+'</span></div>'}
+ function card(item){return '<article class="wall">'+thumb(item)+'<div class="wallinfo"><div class="walltitle" title="'+esc(item.name)+'">'+esc(item.name)+'</div><div class="wallsub">'+esc(item.type.split('/').pop().toUpperCase())+' · '+fmtSize(item.size)+'</div><div class="wallactions"><button class="btn small" data-action="preview" data-id="'+item.id+'">Preview</button><button class="btn small" data-action="add" data-id="'+item.id+'">＋ List</button><button class="btn small ghost" data-action="delete" data-id="'+item.id+'">×</button></div></div></article>'}
+ function fillThumbs(root){root.querySelectorAll('[data-thumb]').forEach(el=>{const it=items.find(x=>x.id===el.dataset.thumb);if(!it)return;const v=document.createElement('video');v.muted=true;v.preload='metadata';v.src=URL.createObjectURL(it.blob);v.addEventListener('loadeddata',()=>{try{v.currentTime=Math.min(1,v.duration/3)}catch{}},{once:true});v.addEventListener('seeked',()=>{el.textContent='';el.appendChild(v);const badge=document.createElement('span');badge.className='duration';badge.textContent=fmtTime(v.duration);el.appendChild(badge);URL.revokeObjectURL(v.src)},{once:true});v.addEventListener('error',()=>URL.revokeObjectURL(v.src),{once:true})})}
+ function render(){const total=items.reduce((a,x)=>a+x.size,0);$('countMedia').textContent=items.length;$('countLists').textContent=playlists.length;$('countSize').textContent=fmtSize(total);$('libraryCount').textContent=items.length+' ITEMS';$('countFw').textContent='0';const recent=items.slice(0,4);$('recentGrid').innerHTML=recent.length?recent.map(card).join(''):'<div class="empty"><b>Your library is empty</b>Import your first MP4 or WebM wallpaper to get started.</div>';const q=($('searchInput')?.value||'').toLowerCase(),sort=$('sortSelect')?.value||'new';let list=items.filter(x=>x.name.toLowerCase().includes(q));if(sort==='az')list.sort((a,b)=>a.name.localeCompare(b.name));if(sort==='size')list.sort((a,b)=>b.size-a.size);if(sort==='new')list.sort((a,b)=>b.added-a.added);$('libraryGrid').innerHTML=list.length?list.map(card).join(''):'<div class="empty"><b>No matching wallpapers</b>Try another search or import a new video.</div>';fillThumbs($('recentGrid'));fillThumbs($('libraryGrid'));renderPlaylists()}
+ function renderPlaylists(){$('countLists').textContent=playlists.length;$('playlistGrid').innerHTML=playlists.length?playlists.map((p,i)=>'<div class="panel playlist"><div class="playlistart">≋</div><div style="flex:1;min-width:0"><b>'+esc(p.name)+'</b><small>'+p.ids.length+' wallpapers</small></div><button class="btn small" data-collection="'+i+'">Open</button><button class="btn small ghost" data-remove-collection="'+i+'">×</button></div>').join(''):'<div class="empty"><b>No collections yet</b>Create a collection and add wallpapers from your library.</div>'}
+ function act(e){const b=e.target.closest('button[data-action]');if(!b)return;const id=b.dataset.id;if(b.dataset.action==='preview')play(id);if(b.dataset.action==='delete'){deleteItem(id);notify('Wallpaper removed')}if(b.dataset.action==='add'){if(!playlists.length){nav('playlists');notify('Create a collection first');return}const choice=prompt('Enter collection number:\n'+playlists.map((p,i)=>(i+1)+'. '+p.name).join('\n'));const p=playlists[Number(choice)-1];if(p&&!p.ids.includes(id)){p.ids.push(id);renderPlaylists();notify('Added to '+p.name)}}}
+ $('recentGrid').addEventListener('click',act);$('libraryGrid').addEventListener('click',act);
+ $('searchInput').addEventListener('input',render);$('sortSelect').addEventListener('change',render);
+ $('newPlaylist').onclick=()=>{const name=prompt('Name your collection');if(name?.trim()){playlists.push({name:name.trim(),ids:[]});renderPlaylists();notify('Collection created')}};
+ $('playlistGrid').addEventListener('click',e=>{const open=e.target.closest('[data-collection]'),del=e.target.closest('[data-remove-collection]');if(del){playlists.splice(+del.dataset.removeCollection,1);renderPlaylists();notify('Collection deleted')}if(open){const p=playlists[+open.dataset.collection];if(p){const names=p.ids.map(id=>items.find(x=>x.id===id)?.name).filter(Boolean);alert(p.name+'\n\n'+(names.length?names.join('\n'):'This collection is empty. Add videos from the library.'))}}});
+ function applyEffects(){const active=[...document.querySelectorAll('[data-effect]:checked')].map(x=>x.dataset.effect);stage.style.filter=active.includes('dim')?'brightness(.7)':active.includes('haze')?'saturate(.75) brightness(1.08)':'';stage.style.boxShadow=active.includes('vignette')?'inset 0 0 110px 35px #000c':''}
+ document.querySelectorAll('[data-effect]').forEach(x=>x.addEventListener('change',applyEffects));$('resetEffects').onclick=()=>{document.querySelectorAll('[data-effect]').forEach(x=>x.checked=false);applyEffects();notify('Preview effects reset')};
+ let dragDepth=0;window.addEventListener('dragenter',e=>{e.preventDefault();dragDepth++;$('dropcover').classList.add('show')});window.addEventListener('dragover',e=>e.preventDefault());window.addEventListener('dragleave',e=>{e.preventDefault();dragDepth=Math.max(0,dragDepth-1);if(!dragDepth)$('dropcover').classList.remove('show')});window.addEventListener('drop',e=>{e.preventDefault();dragDepth=0;$('dropcover').classList.remove('show');importFiles(e.dataTransfer.files)});
+ window.addEventListener('beforeunload',()=>{if(currentUrl)URL.revokeObjectURL(currentUrl)});
+ load().catch(e=>{console.error(e);notify('Browser storage unavailable. Try a modern browser.')});
 })();
 </script>
-</body>
-</html>
+</body></html>
