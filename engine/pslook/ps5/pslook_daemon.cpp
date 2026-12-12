@@ -314,9 +314,21 @@ pid_t shellui_pid() {
                            (int)pid,(int)sizeof(comm),comm,record_size);
             if(pid>1 && std::strcmp(comm,"SceShellUI")==0) {
                 const intptr_t proc=kernel_get_proc(pid);
-                daemon_log("PROCESS: exact SceShellUI match pid=%d kernel_get_proc=%p",
-                           (int)pid,(void*)proc);
-                if(proc>0) found=pid;
+                static pid_t last_match_pid=-1;
+                static intptr_t last_match_proc=0;
+                if(proc>0) {
+                    if(pid!=last_match_pid || proc!=last_match_proc) {
+                        daemon_log("PROCESS: SceShellUI confirmed pid=%d kernel_get_proc=%p",
+                                   (int)pid,(void*)proc);
+                        last_match_pid=pid;
+                        last_match_proc=proc;
+                    }
+                    found=pid;
+                } else if(last_match_pid==pid) {
+                    daemon_log("PROCESS: kernel_get_proc lost SceShellUI pid=%d", (int)pid);
+                    last_match_pid=-1;
+                    last_match_proc=0;
+                }
             }
             cursor+=(size_t)record_size;
             remaining-=(size_t)record_size;
@@ -360,6 +372,15 @@ void write_daemon_pid() {
     if(fd>=0){const ssize_t wr=write(fd,buf,static_cast<std::size_t>(n));close(fd);daemon_log("GUARD: wrote daemon.pid=%d bytes=%ld",static_cast<int>(getpid()),static_cast<long>(wr));}
     else daemon_log("GUARD: could not write daemon.pid errno=%d (%s)",errno,std::strerror(errno));
 }
+}
+
+extern "C" void pslook_inject_log(const char* fmt, ...) {
+    char message[1000];
+    va_list ap;
+    va_start(ap, fmt);
+    const int n=std::vsnprintf(message,sizeof(message),fmt,ap);
+    va_end(ap);
+    if(n>=0) daemon_log("INJECTOR: %s",message);
 }
 
 int main(int,char**) {
@@ -415,7 +436,17 @@ int main(int,char**) {
     while(access(kStopFile,F_OK)!=0) {
         poll_ui_channel();
         const pid_t current=shellui_pid();
+        static pid_t last_candidate=-2;
+        static pid_t last_injected=-2;
+        if(current!=last_candidate || injected!=last_injected) {
+            daemon_log("LOOP: injection decision current=%d injected=%d",
+                       static_cast<int>(current),static_cast<int>(injected));
+            last_candidate=current;
+            last_injected=injected;
+        }
         if(current>1 && current!=injected) {
+            daemon_log("INJECT: branch entered current=%d injected=%d",
+                       static_cast<int>(current),static_cast<int>(injected));
             daemon_log("INJECT: preparing media/control for ShellUI PID=%d",static_cast<int>(current));
             if(!mount_media_everywhere() || !write_control()) {
                 daemon_log("INJECT: media mount/control preparation failed for PID=%d",static_cast<int>(current));
