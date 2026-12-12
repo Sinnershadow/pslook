@@ -1,54 +1,62 @@
 # PSLook
 
-**A PS5 live-wallpaper engine and customization studio.**
+**A minimal PS5 wallpaper-engine project. No web panel.**
 
-PSLook uses two separate parts:
+The first runtime target is intentionally small:
 
-- **PS5 Engine:** native C/C++ homebrew payload based on the GPL-3.0 LiveShell Engine.
-- **PSLook Studio:** browser-based companion UI for organizing and previewing media. Studio is not the ELF and does not replace the console engine.
+- Load exactly one video: `/data/wallpaper/1.mp4`
+- Keep media discovery independent from the renderer.
+- Keep the Home-background backend behind a narrow interface.
+- Do not claim that a normal ELF can draw behind Home icons without a supported Home-rendering integration.
 
-## Engine source
+## Current status
 
-The upstream LiveShell source is preserved under [engine/LiveShell](engine/LiveShell):
+| Component | Status |
+|---|---|
+| Fixed wallpaper path contract | Implemented in portable C++ core |
+| File availability check | Implemented |
+| Engine/backend interface | Defined |
+| Actual PS5 video decoder/player | Not implemented |
+| Native Home background backend (behind icons) | Not implemented / requires a supported system integration |
+| PS5 ELF artifact | Not built |
+| Firmware 4.03–13.60 | Target range only; not verified |
 
-- C/C++ payload: `liveshell_daemon.cpp`, `liveshell_web.cpp`, `liveshell_tile.cpp`, `liveshell_apng.cpp`
-- ShellUI component: `liveshell_shellui.cpp`
-- Internal UI assets used by the engine: `liveshell_page.html`, `liveshell_remote.html`
-- Build definition, helper scripts, icon and upstream license/readme.
+The repository currently contains a small, host-testable engine core. It is not yet a working PS5 wallpaper payload. In particular, the core does not pretend that checking for an MP4 file is the same as decoding it or displaying it behind Home icons.
 
-The HTML files are embedded/served by the native C/C++ application; they are not the executable. The expected output is `liveshell.elf`.
+## Repository layout
 
-Upstream project: [ZiZc3/LiveShell](https://github.com/ZiZc3/LiveShell). LiveShell is GPL-3.0; see [engine/LiveShell/LICENSE](engine/LiveShell/LICENSE) and [upstream README](engine/LiveShell/UPSTREAM_README.md). The imported source is kept identifiable as upstream; PSLook-specific changes must be documented separately.
+- `engine/pslook/` — PSLook-owned C++ engine core and tests.
+- `engine/LiveShell/` — preserved upstream GPL-3.0 reference source; not the active PSLook implementation.
+- `docs/` — engine architecture and compatibility notes.
 
-## Building the ELF
+## Default media
 
-The upstream build script is at `engine/LiveShell/tools/build.sh`. It expects:
+Place the selected video at:
 
-1. A compatible OnionHEN source tree with the required ShellUI / payload build components.
-2. The PS5 Payload SDK.
-3. Linux or WSL with CMake, Ninja, and the matching toolchain.
-
-Example:
-
-```bash
-ONIONHEN=/path/to/onionHEN PS5_PAYLOAD_SDK=/path/to/ps5-payload-sdk \
-  engine/LiveShell/tools/build.sh
+```text
+/data/wallpaper/1.mp4
 ```
 
-The script outputs `liveshell.elf`. A successful source import is not the same as a successful ELF build: the required compatible OnionHEN source dependency must be present. No prebuilt ELF is advertised until CI can build it and its target firmware is verified.
+The core checks this exact path. No web UI, playlist manager, remote control, or extra configuration is required for the initial target.
 
-## Firmware compatibility
+## Build and test the portable core
 
-**Target range: PS5 4.03–13.60.** This is the project's requested coverage range, not a claim that the current PSLook ELF works on every version.
+```bash
+cmake -S engine/pslook -B build
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
 
-The current OnionHEN v1.0.0-beta6 release notes declare 4.03–13.60 support. That does not automatically make this imported LiveShell build compatible: its upstream build definition depends on OnionHEN's internal ShellUI and platform components. The public OnionHEN repository currently exposes documentation and release assets, but not the source tree expected by the imported LiveShell build script. The PS5 Payload SDK alone cannot replace those dependencies.
+This validates the portable C++ core on the build host. It does **not** produce a PS5 ELF.
 
-See [the firmware compatibility matrix](docs/FIRMWARE_COMPATIBILITY.md). All PSLook firmware entries remain **unverified** until the native engine can be built against compatible public interfaces and tested on the corresponding hardware. No firmware-specific ELF is advertised as ready.
+## Native Home integration
 
-## Studio
+The desired result is a video rendered **behind the Home icons**, not a fullscreen player or floating overlay. That requires a compatible, supported Home-background rendering interface and a PS5-specific media backend. Those pieces are not present in this commit, so no fake ELF or unsupported compatibility claim is published.
 
-Open [studio/index.html](studio/index.html) locally, or use the GitHub Pages deployment when enabled. Studio currently provides local media import, preview and organization. Console transfer/control is not yet connected.
+## Firmware target
 
-## License
+Requested investigation range: **PS5 4.03–13.60**. Each version remains unverified until the actual PS5 backend builds and the Home wallpaper feature is tested on that exact firmware. See [the compatibility matrix](docs/FIRMWARE_COMPATIBILITY.md).
 
-PSLook's original Studio and documentation are MIT licensed. The imported LiveShell engine remains GPL-3.0 and its license/attribution are preserved. Any modifications to the GPL engine must remain compliant with GPL-3.0.
+## Upstream reference and licensing
+
+The preserved [LiveShell source](engine/LiveShell) is GPL-3.0 and remains separately attributed. Its original build expects OnionHEN internal components; it is retained as research/reference material, not represented as a standalone PSLook engine. See [its upstream README](engine/LiveShell/UPSTREAM_README.md) and [license](engine/LiveShell/LICENSE).
