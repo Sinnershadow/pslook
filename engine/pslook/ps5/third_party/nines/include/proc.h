@@ -48,9 +48,9 @@ typedef struct {
 
 
 
-struct proc* find_proc_by_name(const char* process_name);
-struct proc* get_proc_by_pid(pid_t pid);
+struct proc_ref* find_proc_by_name(const char* process_name);
+struct proc_ref* get_proc_by_pid(pid_t pid);
 module_info_t* get_module_handle(pid_t pid, const char* module_name);
 void list_all_proc_and_pid();
 
-void list_proc_modules(struct proc* proc);
+void list_proc_modules(struct proc_ref* proc);
