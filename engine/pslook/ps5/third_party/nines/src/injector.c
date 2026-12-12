@@ -186,7 +186,7 @@ int inject_elf(struct proc_ref* proc, void* elf)
 detach:
     pslook_inject_log("inject_elf: detaching pid=%d",proc->pid);
     const int detach_rc=pt_detach(proc->pid, 0);
-    pslook_inject_log("inject_elf: detach result pid=%d rc=%d errno=%d",proc->pid,detach_rc,errno);
+    pslook_inject_log("inject_elf: detach result pid=%d rc=%d target_errno=%d",proc->pid,detach_rc,pt_errno(proc->pid));
 
     klog_puts("[+] ELF injection finished! [+]");
 
