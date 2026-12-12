@@ -809,6 +809,17 @@ int create_boot_player() {
 }
 
 int start_video_sony() {
+	// The Sony boot-player route needs the live BGLayerPlugin singleton before
+	// asking its Scene for RootWidget. Without this, g_plugin stays null and
+	// the native background player is never attached behind the Home tiles.
+	if (!g_installed) {
+		const int layer_rc = install_bglayer();
+		if (layer_rc != 0) {
+			wp_log("video: BGLayer install failed (%d)", layer_rc);
+			return 20 + layer_rc;
+		}
+		wp_log("video: BGLayerPlugin.Instance ready (%p)", g_plugin);
+	}
 	Obj bg  = open_image("/system_ex/common_ex/lib/Sce.Vsh.ShellUI.BGLayer.dll");
 	Obj pui = open_image("/system_ex/common_ex/lib/Sce.PlayStation.PUI.dll");
 	if (bg == nullptr || pui == nullptr) {
