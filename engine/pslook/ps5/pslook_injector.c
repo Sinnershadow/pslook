@@ -5,7 +5,7 @@
 
 bool Inject_Toolbox(int pid,uint8_t* elf) {
     if(pid<=1 || elf==NULL)return false;
-    struct proc* target=get_proc_by_pid(pid);
+    struct proc_ref* target=get_proc_by_pid(pid);
     if(target==NULL)return false;
     const bool ok=inject_elf(target,elf)!=0;
     free(target);
