@@ -58,7 +58,6 @@ bool mount_media_at(const std::string& point) {
 }
 
 bool mount_media_everywhere() {
-    g_mounts.clear();
     (void)mount_media_at(kMediaInShell);
     DIR* dir=opendir("/mnt/sandbox");
     if(dir) {
