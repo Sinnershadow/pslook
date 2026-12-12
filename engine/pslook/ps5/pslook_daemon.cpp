@@ -20,7 +20,6 @@ extern "C" {
 #include <string>
 #include <vector>
 
-struct iovec { void* iov_base; std::size_t iov_len; };
 extern "C" int nmount(struct iovec*, unsigned int, int);
 
 extern "C" bool Inject_Toolbox(int pid,std::uint8_t* elf);
