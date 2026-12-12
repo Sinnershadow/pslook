@@ -282,6 +282,18 @@ pid_t shellui_pid() {
 
     const size_t count=actual/sizeof(*entries);
     pid_t found=-1;
+    static bool dumped_process_table=false;
+    if(!dumped_process_table) {
+        dumped_process_table=true;
+        daemon_log("PROCESS: full process table follows (%lu entries)",(unsigned long)count);
+        for(size_t i=0;i<count;++i) {
+            daemon_log("PROCESS: entry pid=%d comm='%.*s'",
+                       (int)entries[i].ki_pid,
+                       (int)sizeof(entries[i].ki_comm),
+                       entries[i].ki_comm);
+        }
+        daemon_log("PROCESS: end of process table");
+    }
     static int summaries=0;
     if ((summaries++ % 5)==0)
         daemon_log("PROCESS: sysctl succeeded bytes=%lu actual=%lu entry_size=%lu count=%lu",
