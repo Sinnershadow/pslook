@@ -104,7 +104,7 @@ void poll_ui_channel() {
             const int fd=open("/system_tmp/pslook/shellui.log",O_WRONLY|O_CREAT|O_APPEND,0666);
             if(fd>=0) {
                 (void)write(fd,body,body_len);
-                if(body_len==0 || body[body_len-1]!='\\n')(void)write(fd,"\\n",1);
+                if(body_len==0 || body[body_len-1]!='\n')(void)write(fd,"\n",1);
                 close(fd);
             }
             const char* marker=std::strstr(body,"PSLook ShellUI module starting (pid ");
@@ -117,7 +117,7 @@ void poll_ui_channel() {
             const int fd=open("/system_tmp/pslook/status.txt",O_WRONLY|O_CREAT|O_TRUNC,0666);
             if(fd>=0) {
                 (void)write(fd,body,body_len);
-                (void)write(fd,"\\n",1);
+                (void)write(fd,"\n",1);
                 close(fd);
             }
         }
