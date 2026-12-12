@@ -1,34 +1,31 @@
-# PSLook roadmap
+# PSLook engine roadmap
 
-## Phase 1 — Studio foundation
-- [x] Repository structure and architecture notes
-- [x] Local video import and preview
-- [x] Local media library
-- [x] Playlist data model
-- [x] Visual preference controls
-- [ ] Responsive polish and accessibility pass
-- [ ] Automated browser tests
+## Phase 1 — Minimal core
+- [x] Remove the web Studio from the active repository.
+- [x] Fix the first media path at `/data/wallpaper/1.mp4`.
+- [x] Add a portable media-path resolver and file check.
+- [x] Define a renderer boundary without pretending a renderer exists.
+- [x] Add host-side automated tests.
 
-## Phase 2 — Console integration research
-- [ ] Pin the exact LiveShell upstream revision and review its license/attribution requirements
-- [ ] Confirm currently available OnionHEN integration interfaces and supported firmware
-- [ ] Identify a reproducible, permitted build environment
-- [ ] Define a versioned Studio-to-console API
-- [ ] Test media transfer and playback on one exact firmware
+## Phase 2 — PS5 media backend
+- [ ] Identify a documented and compatible PS5 media decoding/playback API.
+- [ ] Implement MP4 video playback and audio.
+- [ ] Handle missing, unsupported, or damaged media with clear logs.
+- [ ] Validate memory, CPU/GPU usage, and playback stability.
 
-## Phase 3 — Engine MVP
-- [ ] One verified firmware target
-- [ ] Home wallpaper playback
-- [ ] Pause/resume lifecycle handling
-- [ ] Media discovery and safe cleanup
-- [ ] Audio behavior and resource limits
+## Phase 3 — Native Home background
+- [ ] Identify a supported Home-background rendering interface.
+- [ ] Implement a PS5 renderer that places video behind Home icons.
+- [ ] Verify focus changes, Home navigation, suspend/resume, and game launch behavior.
+- [ ] Do not substitute fullscreen playback or a floating overlay.
 
-## Phase 4 — Good Lock-style customization
-- [ ] Wallpaper collections and playlists
-- [ ] Per-title assignments where supported
-- [ ] Dim, vignette and haze controls
-- [ ] Startup/randomization preferences
-- [ ] Phone/PC remote library management
+## Phase 4 — Firmware verification
+- [ ] Establish a reproducible PS5 toolchain.
+- [ ] Build and test one exact firmware first.
+- [ ] Expand toward the requested 4.03–13.60 range only when evidence exists.
 
-## Firmware coverage
-Do not create a broad 4.03–13.60 matrix until each SDK/toolchain combination is known. Build artifacts must be tagged with exact firmware/SDK metadata and test status.
+## Out of scope for the initial engine
+- Web panel or browser dashboard
+- Playlists and collections
+- Remote upload/control
+- Wallpaper effects and per-game profiles
