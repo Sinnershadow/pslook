@@ -22,7 +22,7 @@ pslook_shellui.o: pslook_shellui.cpp detour.h
 detour.o: detour.cpp detour.h third_party/hde64/hde64.h
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
-pslook_shellui.elf: pslook_shellui.o detour.o third_party/hde64/hde64.o
+pslook_shellui.elf: pslook_shellui.o detour.o pslook_runtime.o third_party/hde64/hde64.o
 	$(CXX) -o $@ $^ $(LDLIBS)
 
 pslook_daemon.o: pslook_daemon.cpp
@@ -40,7 +40,7 @@ third_party/nines/src/%.o: third_party/nines/src/%.c
 embed_shellui.o: embed_shellui.S pslook_shellui.elf
 	$(CC) $(CFLAGS) -c $< -o $@
 
-pslook.elf: pslook_daemon.o pslook_runtime.o pslook_injector.o \
+pslook.elf: pslook_daemon.o pslook_injector.o \
 	third_party/nines/src/proc.o third_party/nines/src/pt.o \
 	third_party/nines/src/elfldr.o third_party/nines/src/injector.o \
 	third_party/nines/src/ucred.o embed_shellui.o
