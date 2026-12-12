@@ -5831,7 +5831,7 @@ extern "C" int main(int argc, char const* argv[]) {
 	const pid_t pid = getpid();
 	wp_log("PSLook ShellUI module starting (pid %d)", static_cast<int>(pid));
     { const int mfd=open("/system_tmp/pslook/injected",O_WRONLY|O_CREAT|O_TRUNC,0666);
-      if(mfd>=0){char pbuf[32];int pn=snprintf(pbuf,sizeof(pbuf),"%d\\n",static_cast<int>(pid));(void)write(mfd,pbuf,static_cast<size_t>(pn));close(mfd);} }
+      if(mfd>=0){char pbuf[32];int pn=snprintf(pbuf,sizeof(pbuf),"%d\n",static_cast<int>(pid));(void)write(mfd,pbuf,static_cast<size_t>(pn));close(mfd);} }
 
 	// The injector is still inside ShellUI for a few ms after starting this thread (breakpoint,
 	// register restore, detach). Kernel reads cut by that stop hung the whole process (tests 2, 4, 5),
