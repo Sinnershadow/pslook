@@ -25,18 +25,15 @@ Install the PS5 Payload SDK v0.50 and run:
 make -C engine/pslook/ps5 PS5_PAYLOAD_SDK=/path/to/ps5-payload-sdk clean all
 ```
 
-The build produces:
+The build produces one launchable file: `pslook.elf`. The ShellUI renderer is compiled as an internal build component and embedded into that payload; it is not a second file users need to launch or copy.
 
-- `pslook.elf` — standalone payload/daemon to launch.
-- `pslook_shellui.elf` — the module embedded inside the payload and injected into ShellUI.
-
-GitHub Actions builds both ELFs and checks their architecture.
+GitHub Actions builds the embedded renderer and the final payload, checks their ELF architecture, and publishes only `pslook.elf`.
 
 ## Use
 
 1. Create `/data/wallpaper/` on the console.
 2. Put the video at `/data/wallpaper/1.mp4`.
-3. Launch `pslook.elf` with a PS5 ELF loader after the console's jailbreak environment is already active.
+3. Launch the single `pslook.elf` payload with a PS5 ELF loader after the console's jailbreak environment is already active.
 4. PSLook finds `SceShellUI`, mounts the media directory read-only into its sandbox view, and injects its own background module. It retries when ShellUI restarts.
 5. To stop PSLook, create `/system_tmp/pslook/stop`. The payload unmounts its temporary media mounts on exit.
 
