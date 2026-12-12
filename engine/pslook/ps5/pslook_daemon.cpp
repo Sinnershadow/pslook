@@ -1,4 +1,4 @@
-#include "third_party/nines/include/proc.h"
+extern "C" {\n#include "third_party/nines/include/proc.h"\n}
 #include <ps5/kernel.h>
 #include <sys/mount.h>
 #include <sys/stat.h>
