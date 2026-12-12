@@ -24,32 +24,6 @@ struct proc* find_proc_by_name(const char* proc_name)
     free(proc);
     return NULL;
 }
-int sceKernelDebugOutText(int a1, const char* fmt);
-void list_all_proc_and_pid()
-{
-
-    uint64_t next = 0;
-    kernel_copyout(KERNEL_ADDRESS_ALLPROC, &next, sizeof(uint64_t));
-    struct proc* proc = (struct proc*) malloc(sizeof(struct proc));
-    struct vmspace vmspace;
-
-    do
-    {
-        kernel_copyout(next, (void*) proc, sizeof(struct proc));
-
-        kernel_copyout((intptr_t) proc->p_vmspace, (void*) &vmspace, sizeof(vmspace));
-        char buffer[0x100];
-        sprintf(buffer, "%s - %d\n", proc->p_comm, proc->pid);
-
-        sceKernelDebugOutText(0, buffer);
-
-        kernel_copyout(next, &next, sizeof(uint64_t));
-
-    } while (next);
-
-    free(proc);
-}
-
 struct proc* get_proc_by_pid(pid_t pid)
 {
     uintptr_t next = 0;
