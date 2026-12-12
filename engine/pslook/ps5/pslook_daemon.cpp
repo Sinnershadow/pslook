@@ -1,7 +1,6 @@
 #include "third_party/nines/include/proc.h"
 #include <ps5/kernel.h>
 #include <sys/mount.h>
-#include <sys/uio.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <fcntl.h>
@@ -15,6 +14,9 @@
 #include <cstring>
 #include <string>
 #include <vector>
+
+struct iovec { void* iov_base; std::size_t iov_len; };
+extern "C" int nmount(struct iovec*, unsigned int, int);
 
 extern "C" bool Inject_Toolbox(int pid,std::uint8_t* elf);
 extern "C" int sceKernelSendNotificationRequest(int,void*,std::size_t,int);
