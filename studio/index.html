@@ -90,13 +90,13 @@ footer{display:flex;justify-content:space-between;gap:10px;color:#68718a;font-si
  <section class="view" id="view-firmware">
   <div class="pagehead"><div><div class="eyebrow">COMPATIBILITY TRACKER</div><h1>Firmware & engine</h1><p>Honest compatibility tracking. No fake universal ELF claims.</p></div><span class="state">RESEARCH PHASE</span></div>
   <div class="panel">
-   <div class="fwrow"><div><b>Requested firmware coverage</b><small>4.03 through 13.60</small></div><span class="state">PLANNED</span></div>
-   <div class="fwrow"><div><b>PS5 Engine integration</b><small>LiveShell architecture and current dependency availability review</small></div><span class="state">RESEARCH</span></div>
+   <div class="fwrow"><div><b>Target firmware coverage</b><small>4.03 through 13.60</small></div><span class="state">PLANNED</span></div>
+   <div class="fwrow"><div><b>PS5 Engine integration</b><small>Target 4.03–13.60; native dependency and interface verification</small></div><span class="state">RESEARCH</span></div>
    <div class="fwrow"><div><b>Studio media manager</b><small>Local import, playback, collections and preview effects</small></div><span class="state" style="color:var(--green);border-color:#3a775d66">AVAILABLE</span></div>
    <div class="fwrow"><div><b>Console pairing / transfer</b><small>Requires a verified console-side service and protocol</small></div><span class="state">NOT READY</span></div>
    <div class="fwrow"><div><b>Verified firmware builds</b><small>A version is supported only after build and feature tests on that exact firmware.</small></div><span class="state">0 VERIFIED</span></div>
   </div>
-  <div class="section panel" style="padding:17px"><h2 style="font:600 14px 'Space Grotesk';margin:0 0 9px">Why the engine is a separate phase</h2><p style="font-size:11px;color:var(--muted);line-height:1.8;margin:0">Native PS5 Home wallpaper playback is not the same as a normal browser page or a generic overlay. It depends on system-side integration and compatible runtime components. The public LiveShell project documents a build path tied to OnionHEN source, while the current public OnionHEN repository says its source is closed. We are keeping the Studio useful now while the console-side build path is verified.</p></div>
+  <div class="section panel" style="padding:17px"><h2 style="font:600 14px 'Space Grotesk';margin:0 0 9px">Why the engine is a separate phase</h2><p style="font-size:11px;color:var(--muted);line-height:1.8;margin:0">Native PS5 Home wallpaper playback is not the same as a normal browser page or a generic overlay. It depends on system-side integration and compatible runtime components. The target range is 4.03–13.60. OnionHEN v1.0.0-beta6 declares that range, but PSLook does not inherit that guarantee: LiveShell depends on internal OnionHEN components that are not present in the public repository's current source tree. The Studio therefore shows the target range separately from verified PSLook firmware support.</p></div>
  </section>
  <footer><span>PSLOOK STUDIO · MADE FOR YOUR SETUP</span><span>Local browser library · Console features not yet connected</span></footer>
 </main>
