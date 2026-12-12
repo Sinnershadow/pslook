@@ -19,5 +19,3 @@ extern "C" uintptr_t set_proc_authid(pid_t pid,uintptr_t new_authid) {
 extern "C" uintptr_t set_ucred_to_ptrace(void) {
     return set_proc_authid(getpid(),static_cast<uintptr_t>(0x4800000000010003ULL));
 }
-
-extern "C" int sceKernelDebugOutText(int,const char*) { return 0; }
