@@ -1,5 +1,6 @@
 #include "../include/injector.h"
 #include "ps5/klog.h"
+#include <errno.h>
 
 extern void pslook_inject_log(const char* fmt, ...);
 
@@ -178,9 +179,9 @@ int inject_elf(struct proc_ref* proc, void* elf)
     if (pt_call2(proc->pid, bootstrap, sce_ptr_mem) < 0) {
         pslook_inject_log("inject_elf: pt_call2 FAILED pid=%d errno=%d",proc->pid,errno);
         klog_puts("[-] Failed to start injected payload [-]");
+        status = false;
     } else {
         pslook_inject_log("inject_elf: pt_call2 returned pid=%d",proc->pid);
-        status = false;
     }
 
 detach:
