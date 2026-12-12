@@ -1,57 +1,43 @@
-# PSLook architecture
+# PSLook engine architecture
 
-## Product layers
+## Product scope
 
-### 1. PSLook Studio (started)
+PSLook is currently engine-only. There is no browser panel, web dashboard, remote UI, or playlist manager in the active product.
 
-A lightweight web application for desktop/mobile browsers:
+The first media contract is fixed:
 
-- Local video import and preview
-- Media library and metadata
-- Playlist organization
-- Visual preferences for dimming, vignette and haze
-- Firmware/build status visibility
-- Future transport adapter for a console-side service
+```text
+/data/wallpaper/1.mp4
+```
 
-The current Studio is a local-only prototype. It uses browser storage and object URLs; it does not claim network pairing or console control.
+## Runtime layers
 
-### 2. PSLook Engine (not implemented yet)
+1. **Wallpaper source** — resolves and checks the fixed media path.
+2. **Media backend** — future PS5-specific video/audio decoder and playback lifecycle.
+3. **Home background backend** — future supported renderer that places video behind Home icons.
+4. **Engine lifecycle** — initializes the backends, reports failures, and shuts down cleanly.
 
-The PS5-side runtime is responsible for media playback and any integration with the Home shell. This is not equivalent to drawing an overlay window: native wallpaper behavior requires the appropriate system-side integration and must be validated on each supported environment.
+The portable C++ core currently implements the first layer and defines the backend boundary. It does not decode video or draw to the PS5 Home screen yet.
 
-## LiveShell research
+## Non-negotiable rendering goal
 
-LiveShell 1.7.0 is the closest public reference project found. Its README describes:
+The target is native Home wallpaper **behind the icons**. A fullscreen video app or a floating overlay is not an equivalent implementation and must not be reported as completion.
 
-- Video wallpapers on the PS5 Home screen
-- A payload plus a ShellUI-side component
-- Local/USB media, playlists, per-game videos, audio and visual effects
-- A build based on the OnionHEN source tree and PS5 Payload SDK
+A normal ELF loader only starts a payload. It does not, by itself, grant access to undocumented Home rendering internals. The PS5-specific renderer must use a supported, compatible interface. Until such an interface is established, the renderer remains explicitly unimplemented.
 
-Its source CMake configuration builds two outputs: a ShellUI component and the main payload. The documented build script copies LiveShell sources into an OnionHEN source tree and invokes the `liveshell` CMake target.
+## Upstream LiveShell reference
 
-## Critical dependency status
+`engine/LiveShell/` preserves the GPL-3.0 upstream source for research. Its CMake project builds both a ShellUI component and a payload and links against OnionHEN internal components. It is not the active PSLook core and is not currently a reproducible standalone build.
 
-The current public OnionHEN README says the project is closed-source and provides prebuilt releases. This means the old LiveShell instructions that expect a locally available OnionHEN source tree are not a reproducible build recipe against the current public repository.
+Do not silently copy upstream implementation into the PSLook core or describe it as independent. Preserve its license and attribution for any future reuse.
 
-PSLook must not:
-- Pretend a generic ELF can provide native Home-shell wallpaper integration.
-- Label firmware versions compatible without a build and test.
-- Bundle undocumented exploit or security-bypass steps.
+## Firmware policy
 
-## Planned integration boundary
+Requested target range: 4.03–13.60. This is a research target, not a support statement.
 
-Keep the Studio independent from the console runtime. Define a documented, versioned local API only after a supported console-side service exists. Until then, the UI must label console actions as unavailable rather than simulate success.
-
-## Firmware matrix
-
-Requested investigation range: 4.03 through 13.60.
-
-A firmware row can move through these states:
-
-1. **Research** — SDK/API and runtime requirements identified.
-2. **Buildable** — reproducible CI build completed.
-3. **Boot-tested** — payload starts on the exact firmware.
-4. **Feature-tested** — wallpaper playback, audio and shell behavior verified.
-
-Only the final state is user-facing "Supported".
+A firmware version is supported only after:
+- a reproducible PS5 build for that version,
+- successful payload startup,
+- actual behind-icons rendering,
+- video and audio tests,
+- lifecycle and stability tests on that exact firmware.
