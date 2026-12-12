@@ -34,6 +34,7 @@ along with this program; see the file COPYING. If not, see
 #include <sys/wait.h>
 
 #include <ps5/kernel.h>
+#include <ps5/nid.h>
 
 #include "../include/elfldr.h"
 #include "../include/log.h"
@@ -77,6 +78,36 @@ r_relative(elfldr_ctx_t *ctx, Elf64_Rela* rela) {
 
   *loc = val;
 
+  return 0;
+}
+
+/*
+ * Resolve an imported symbol in the target process. The remote ELF loader does
+ * not run a dynamic linker, so GLOB_DAT/JUMP_SLOT entries must be populated
+ * before the image is copied into the target address space.
+ */
+static int
+r_symbol(elfldr_ctx_t *ctx, Elf64_Rela* rela,
+         Elf64_Sym* symtab, const char* strtab) {
+  const size_t index = ELF64_R_SYM(rela->r_info);
+  Elf64_Sym* sym = &symtab[index];
+  intptr_t address = 0;
+
+  if(sym->st_shndx != SHN_UNDEF) {
+    address = ctx->base_addr + sym->st_value;
+  } else {
+    char nid[12] = {0};
+    nid_encode(strtab + sym->st_name, nid);
+    address = pt_resolve(ctx->pid, nid);
+  }
+
+  if(!address) {
+    LOG_PUTS("elfldr_load: unresolved imported symbol");
+    return -1;
+  }
+
+  intptr_t* location = ctx->base_mirror + rela->r_offset;
+  *location = address + rela->r_addend;
   return 0;
 }
 
@@ -175,11 +206,32 @@ elfldr_load(pid_t pid, uint8_t *elf) {
     }
 
     Elf64_Rela* rela = (Elf64_Rela*)(elf + shdr[i].sh_offset);
-    for(int j=0; j<shdr[i].sh_size/sizeof(Elf64_Rela); j++) {
-      switch(rela[j].r_info & 0xffffffffl) {
+    Elf64_Sym* symtab = NULL;
+    const char* strtab = NULL;
+    if(shdr[i].sh_link < ehdr->e_shnum) {
+      Elf64_Shdr* symsec = &shdr[shdr[i].sh_link];
+      if(symsec->sh_type == SHT_DYNSYM && symsec->sh_link < ehdr->e_shnum) {
+        symtab = (Elf64_Sym*)(elf + symsec->sh_offset);
+        strtab = (const char*)(elf + shdr[symsec->sh_link].sh_offset);
+      }
+    }
+
+    for(int j=0; j<shdr[i].sh_size/sizeof(Elf64_Rela) && !error; j++) {
+      switch(ELF64_R_TYPE(rela[j].r_info)) {
       case R_X86_64_RELATIVE:
 	error = r_relative(&ctx, &rela[j]);
 	break;
+      case R_X86_64_GLOB_DAT:
+      case R_X86_64_JUMP_SLOT:
+        if(!symtab || !strtab) {
+          LOG_PUTS("elfldr_load: relocation has no dynamic symbol table");
+          error = 1;
+        } else {
+          error = r_symbol(&ctx, &rela[j], symtab, strtab);
+        }
+        break;
+      default:
+        break;
       }
     }
   }
