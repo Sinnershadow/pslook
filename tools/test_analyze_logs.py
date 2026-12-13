@@ -47,6 +47,10 @@ MOUNT: nullfs /data/wallpaper -> /system_tmp/pslook_media failed errno=1"""
         self.assertEqual(report["media_file_state"], "media_validation_not_logged")
         self.assertEqual(report["control_file_state"], "control_write_not_logged")
 
+    def test_control_fsync_failure_is_not_reported_as_success(self):
+        report = analyze("CONTROL: wrote /system_tmp/pslook/video.txt (success), CONTROL: fsync failed errno=5")
+        self.assertEqual(report["control_file_state"], "write_failed_or_short")
+
     def test_no_crash_cause_claim(self):
         self.assertIn("does not establish", analyze("anything")["caution"])
 
