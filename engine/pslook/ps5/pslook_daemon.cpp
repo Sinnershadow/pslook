@@ -316,7 +316,7 @@ pid_t shellui_pid() {
                 const intptr_t proc=kernel_get_proc(pid);
                 static pid_t last_match_pid=-1;
                 static intptr_t last_match_proc=0;
-                if(proc>0) {
+                if(proc!=0) {
                     if(pid!=last_match_pid || proc!=last_match_proc) {
                         daemon_log("PROCESS: SceShellUI confirmed pid=%d kernel_get_proc=%p",
                                    (int)pid,(void*)proc);
