@@ -59,11 +59,17 @@ intptr_t
 pt_resolve(pid_t pid, const char* nid) {
   intptr_t addr;
 
+  // Sony's libc module uses handle 0x2. Keep the two libkernel
+  // namespaces first, then fall back to libc for symbols such as malloc.
   if((addr=kernel_dynlib_resolve(pid, 0x1, nid))) {
     return addr;
   }
 
-  return kernel_dynlib_resolve(pid, 0x2001, nid);
+  if((addr=kernel_dynlib_resolve(pid, 0x2001, nid))) {
+    return addr;
+  }
+
+  return kernel_dynlib_resolve(pid, 0x2, nid);
 }
 
 
