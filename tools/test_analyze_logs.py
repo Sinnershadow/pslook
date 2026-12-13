@@ -26,6 +26,27 @@ class AnalyzeLogsTests(unittest.TestCase):
     def test_video_route_success(self):
         self.assertEqual(analyze("video: start result 0")["video_state"], "video_start_reported_success")
 
+    def test_media_header_and_control_file_success(self):
+        log = """MEDIA: header bytes=12 ftyp=yes result=valid
+MOUNT: nullfs /data/wallpaper -> /system_tmp/pslook_media succeeded (read-only)
+CONTROL: wrote /system_tmp/pslook/video.txt (success), fsync rc=0"""
+        report = analyze(log)
+        self.assertEqual(report["media_file_state"], "readable_mp4_container_header")
+        self.assertEqual(report["mount_state"]["successful_mounts"], 1)
+        self.assertEqual(report["control_file_state"], "written_and_synced")
+
+    def test_invalid_media_header_and_mount_failure(self):
+        log = """MEDIA: header bytes=12 ftyp=no result=invalid
+MOUNT: nullfs /data/wallpaper -> /system_tmp/pslook_media failed errno=1"""
+        report = analyze(log)
+        self.assertEqual(report["media_file_state"], "invalid_or_unrecognized_mp4_header")
+        self.assertEqual(report["mount_state"]["classification"], "mounts_failed")
+
+    def test_absent_media_diagnostics_are_unknown_not_failure(self):
+        report = analyze("daemon started")
+        self.assertEqual(report["media_file_state"], "media_validation_not_logged")
+        self.assertEqual(report["control_file_state"], "control_write_not_logged")
+
     def test_no_crash_cause_claim(self):
         self.assertIn("does not establish", analyze("anything")["caution"])
 
