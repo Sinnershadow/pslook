@@ -18,6 +18,14 @@ def analyze(daemon: str, shellui: str = "") -> dict:
     retry_disabled = "Automatic retries are disabled" in daemon
     inject_failed = "INJECT: FAILURE" in daemon
 
+    media_valid = bool(re.search(r"MEDIA: header bytes=\\d+ ftyp=yes result=valid", daemon))
+    media_invalid = bool(re.search(r"MEDIA: header bytes=\\d+ ftyp=no result=invalid", daemon))
+    media_open_failed = "MEDIA: open failed" in daemon
+    mount_successes = len(re.findall(r"MOUNT: nullfs .* succeeded", daemon))
+    mount_failures = len(re.findall(r"MOUNT: nullfs .* failed", daemon))
+    control_written = bool(re.search(r"CONTROL: wrote .* \\(success\\), fsync rc=0", daemon))
+    control_failed = "CONTROL: open(" in daemon or "CONTROL: wrote" in daemon and "short write" in daemon
+
     if hook_fail or any(code == "23" for code in start_result):
         video_state = "sony_video_route_failed_at_get_video_path_hook"
     elif start_result and start_result[-1] == "0":
@@ -41,6 +49,26 @@ def analyze(daemon: str, shellui: str = "") -> dict:
         "daemon_last_marker_pid": int(last_marker.group(1)) if last_marker else None,
         "marker_state": marker_state,
         "video_state": video_state,
+        "media_file_state": (
+            "readable_mp4_container_header" if media_valid else
+            "invalid_or_unrecognized_mp4_header" if media_invalid else
+            "media_open_failed" if media_open_failed else
+            "media_validation_not_logged"
+        ),
+        "mount_state": {
+            "successful_mounts": mount_successes,
+            "failed_mounts": mount_failures,
+            "classification": (
+                "at_least_one_mount_succeeded" if mount_successes else
+                "mounts_failed" if mount_failures else
+                "mount_result_not_logged"
+            ),
+        },
+        "control_file_state": (
+            "written_and_synced" if control_written else
+            "write_failed_or_short" if control_failed else
+            "control_write_not_logged"
+        ),
         "get_video_path_hook_failed": hook_fail,
         "background_transition_hook_failed": transition_fail,
         "inject_attempt_failed": inject_failed,
@@ -49,6 +77,9 @@ def analyze(daemon: str, shellui: str = "") -> dict:
             "has_shellui_start_marker": bool(marker),
             "has_daemon_marker_ack": bool(last_marker),
             "has_video_start_result": bool(start_result),
+            "has_media_validation": media_valid or media_invalid or media_open_failed,
+            "has_mount_result": mount_successes > 0 or mount_failures > 0,
+            "has_control_file_result": control_written or control_failed,
         },
         "caution": "Log classification only; it does not establish the cause of a system-software crash.",
     }
