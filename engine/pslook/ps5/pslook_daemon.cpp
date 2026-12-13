@@ -431,8 +431,9 @@ int main(int,char**) {
     daemon_log("STARTED: firmware=%s; video=%s; control=%s; active_mounts=%u",firmware_name,kVideo,kControlFile,static_cast<unsigned>(g_mounts.size()));
     notify(started);
     pid_t injected=-1;
+    bool injection_attempted=false;
     int retry=0;
-    daemon_log("LOOP: entering ShellUI discovery/injection loop; stop file=%s",kStopFile);
+    daemon_log("LOOP: entering ShellUI discovery/injection loop; automatic injection is limited to one attempt per daemon lifetime; stop file=%s",kStopFile);
     while(access(kStopFile,F_OK)!=0) {
         poll_ui_channel();
         const pid_t current=shellui_pid();
@@ -444,7 +445,12 @@ int main(int,char**) {
             last_candidate=current;
             last_injected=injected;
         }
-        if(current>1 && current!=injected) {
+        if(!injection_attempted && current>1 && current!=injected) {
+            // Fail closed: never re-run a process injection after a missing/ambiguous
+            // startup acknowledgement. ShellUI may have restarted or may still be
+            // executing the first module; a second attempt risks destabilizing it.
+            injection_attempted=true;
+            daemon_log("INJECT: one-shot attempt consumed for PID=%d; no automatic reinjection will occur",static_cast<int>(current));
             daemon_log("INJECT: branch entered current=%d injected=%d",
                        static_cast<int>(current),static_cast<int>(injected));
             daemon_log("INJECT: preparing media/control for ShellUI PID=%d",static_cast<int>(current));
@@ -469,8 +475,8 @@ int main(int,char**) {
             } else {
                 ++retry;
                 daemon_log("INJECT: FAILURE for PID=%d; inject_ok=%d retry=%d",static_cast<int>(current),inject_ok?1:0,retry);
-                notify("PSLook: ShellUI module did not start; will retry.");
-                sleep(retry<5?2:5);
+                notify("PSLook: module start was not confirmed. Automatic retries are disabled; stop PSLook before another attempt.");
+                sleep(2);
             }
         }
         sleep(2);
