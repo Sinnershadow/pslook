@@ -57,16 +57,23 @@ int init_remote_function_pointers(pid_t pid)
     //
     nid_encode("malloc", nid);
     remote_malloc = pt_resolve(pid, nid);
+    pslook_inject_log("inject_elf: resolve malloc nid=%s address=%p", nid, (void*)remote_malloc);
+
     nid_encode("pthread_create", nid);
     remote_pthread_create = pt_resolve(pid, nid);
+    pslook_inject_log("inject_elf: resolve pthread_create nid=%s address=%p", nid, (void*)remote_pthread_create);
+
     nid_encode("nid_pthread_join", nid);
     remote_pthread_join = (void*) pt_resolve(pid, nid);
+    pslook_inject_log("inject_elf: resolve nid_pthread_join nid=%s address=%p", nid, remote_pthread_join);
 
     //
     // Shellcode function pointers
     //
     nid_encode("sceKernelDebugOutText", nid);
     sce_functions.sceKernelDebugOutText = (void*) pt_resolve(pid, nid);
+    pslook_inject_log("inject_elf: resolve sceKernelDebugOutText nid=%s address=%p", nid, sce_functions.sceKernelDebugOutText);
+
     sce_functions.pthread_create_ptr = (void*) remote_pthread_create;
     return (remote_malloc != 0 && remote_pthread_create != 0) ? 0 : -1;
 }
