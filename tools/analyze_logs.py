@@ -24,7 +24,11 @@ def analyze(daemon: str, shellui: str = "") -> dict:
     mount_successes = len(re.findall(r"MOUNT: nullfs .* succeeded", daemon))
     mount_failures = len(re.findall(r"MOUNT: nullfs .* failed", daemon))
     control_written = bool(re.search(r"CONTROL: wrote .* \(success\), fsync rc=0", daemon))
-    control_failed = "CONTROL: open(" in daemon or "CONTROL: wrote" in daemon and "short write" in daemon
+    control_failed = (
+        "CONTROL: open(" in daemon
+        or ("CONTROL: wrote" in daemon and "short write" in daemon)
+        or "CONTROL: fsync failed" in daemon
+    )
 
     if hook_fail or any(code == "23" for code in start_result):
         video_state = "sony_video_route_failed_at_get_video_path_hook"
@@ -40,7 +44,11 @@ def analyze(daemon: str, shellui: str = "") -> dict:
         marker_pid = int(marker.group(1))
         if last_marker:
             parsed_pid = int(last_marker.group(1))
-            marker_state = "marker_seen_but_daemon_ack_pid_mismatch" if parsed_pid != marker_pid else "marker_ack_pid_matches"
+            marker_state = (
+                "marker_seen_but_daemon_ack_pid_mismatch"
+                if parsed_pid != marker_pid
+                else "marker_ack_pid_matches"
+            )
         else:
             marker_state = "start_marker_text_found_ack_field_missing"
 
@@ -100,6 +108,11 @@ def main() -> int:
         print("PSLook read-only log report")
         print(f"  Module marker: {result['marker_state']}")
         print(f"  Video route:   {result['video_state']}")
+        print(f"  Media file:    {result['media_file_state']}")
+        print(f"  Mounts:        {result['mount_state']['classification']} "
+              f"(ok={result['mount_state']['successful_mounts']}, "
+              f"failed={result['mount_state']['failed_mounts']})")
+        print(f"  Control file:  {result['control_file_state']}")
         print(f"  GetVideoPath hook failed: {result['get_video_path_hook_failed']}")
         print(f"  Background transition hook failed: {result['background_transition_hook_failed']}")
         print(f"  Injection attempt failed: {result['inject_attempt_failed']}")
