@@ -18,12 +18,12 @@ def analyze(daemon: str, shellui: str = "") -> dict:
     retry_disabled = "Automatic retries are disabled" in daemon
     inject_failed = "INJECT: FAILURE" in daemon
 
-    media_valid = bool(re.search(r"MEDIA: header bytes=\\d+ ftyp=yes result=valid", daemon))
-    media_invalid = bool(re.search(r"MEDIA: header bytes=\\d+ ftyp=no result=invalid", daemon))
+    media_valid = bool(re.search(r"MEDIA: header bytes=\d+ ftyp=yes result=valid", daemon))
+    media_invalid = bool(re.search(r"MEDIA: header bytes=\d+ ftyp=no result=invalid", daemon))
     media_open_failed = "MEDIA: open failed" in daemon
     mount_successes = len(re.findall(r"MOUNT: nullfs .* succeeded", daemon))
     mount_failures = len(re.findall(r"MOUNT: nullfs .* failed", daemon))
-    control_written = bool(re.search(r"CONTROL: wrote .* \\(success\\), fsync rc=0", daemon))
+    control_written = bool(re.search(r"CONTROL: wrote .* \(success\), fsync rc=0", daemon))
     control_failed = "CONTROL: open(" in daemon or "CONTROL: wrote" in daemon and "short write" in daemon
 
     if hook_fail or any(code == "23" for code in start_result):
