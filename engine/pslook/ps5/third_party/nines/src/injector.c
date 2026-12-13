@@ -63,7 +63,7 @@ int init_remote_function_pointers(pid_t pid)
     remote_pthread_create = pt_resolve(pid, nid);
     pslook_inject_log("inject_elf: resolve pthread_create nid=%s address=%p", nid, (void*)remote_pthread_create);
 
-    nid_encode("nid_pthread_join", nid);
+    nid_encode("pthread_join", nid);
     remote_pthread_join = (void*) pt_resolve(pid, nid);
     pslook_inject_log("inject_elf: resolve nid_pthread_join nid=%s address=%p", nid, remote_pthread_join);
 
